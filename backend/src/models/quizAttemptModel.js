@@ -108,3 +108,4 @@ quizAttemptSchema.index({ studentId: 1, courseId: 1 });
 const QuizAttempt = mongoose.model("QuizAttempt", quizAttemptSchema);
 
 module.exports = QuizAttempt;
+

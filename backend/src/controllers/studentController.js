@@ -1018,3 +1018,4 @@ module.exports = {
   getStudentProgress,
   getInstructorAnalytics,
 };
+

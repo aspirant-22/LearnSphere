@@ -23,18 +23,27 @@ const DEMO_PERSONAS = [
   {
     id: "demo-instructor",
     label: "Demo Instructor",
-    subtitle: "Dr. Elena Vance",
-    email: "instructor@learnsphere.edu",
-    password: "Password@123",
+    subtitle: "Dr. Garima Mittal",
+    email: "instructor@learnsphere.ai",
+    password: "Instructor@123",
     role: "instructor",
     icon: BookOpenCheck,
   },
   {
-    id: "demo-student",
-    label: "Demo Student",
+    id: "demo-student-1",
+    label: "Student 1",
     subtitle: "Aarav Sharma",
-    email: "aarav.student@learnsphere.edu",
-    password: "Password@123",
+    email: "student1@learnsphere.ai",
+    password: "Student@123",
+    role: "student",
+    icon: GraduationCap,
+  },
+  {
+    id: "demo-student-2",
+    label: "Student 2",
+    subtitle: "Priya Nair",
+    email: "student2@learnsphere.ai",
+    password: "Student@123",
     role: "student",
     icon: GraduationCap,
   },
@@ -157,7 +166,7 @@ export default function LoginPage() {
           </p>
 
           {/* 1-Click Demo Persona Switcher */}
-          <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {DEMO_PERSONAS.map((persona) => {
               const IconComponent = persona.icon;
               const isPersonaLoading = isSubmittingDemoId === persona.id;
