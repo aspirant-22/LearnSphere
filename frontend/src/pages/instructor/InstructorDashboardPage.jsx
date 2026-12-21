@@ -13,6 +13,7 @@ import { useAuth } from "../../context/AuthContext";
 const INSTRUCTOR_NAVIGATION_ITEMS = [
   { label: "Dashboard", to: "/instructor/dashboard", icon: LayoutDashboard },
   { label: "My Courses", to: "/instructor/courses", icon: BookOpen },
+  { label: "AI Quiz Generator", to: "/instructor/ai-generator", icon: Sparkles },
 ];
 
 export default function InstructorDashboardPage() {

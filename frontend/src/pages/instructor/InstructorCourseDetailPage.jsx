@@ -23,6 +23,7 @@ import {
   Loader2,
   RefreshCw,
   Layers,
+  Sparkles,
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import DocumentUploader from "../../components/instructor/DocumentUploader";
@@ -45,6 +46,7 @@ import { formatFileSize, formatShortDate } from "../../utils/formatters";
 const INSTRUCTOR_NAVIGATION_ITEMS = [
   { label: "Dashboard", to: "/instructor/dashboard", icon: LayoutDashboard },
   { label: "My Courses", to: "/instructor/courses", icon: BookOpen },
+  { label: "AI Quiz Generator", to: "/instructor/ai-generator", icon: Sparkles },
 ];
 
 const STATUS_BADGE_MAP = {
@@ -368,6 +370,13 @@ export default function InstructorCourseDetailPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={`/instructor/ai-generator?courseId=${course._id}`}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Generate AI Quiz
+                </Link>
                 <button
                   type="button"
                   onClick={handleTogglePublish}

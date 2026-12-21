@@ -17,7 +17,7 @@ const environmentConfig = Object.freeze({
   jwtSecret: process.env.JWT_SECRET || "",
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || "7d",
   geminiApiKey: process.env.GEMINI_API_KEY || "",
-  geminiGenerationModel: process.env.GEMINI_GENERATION_MODEL || "gemini-2.5-flash",
+  geminiGenerationModel: process.env.GEMINI_GENERATION_MODEL || "gemini-helium",
   geminiEmbeddingModel: process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001",
   useAtlasVectorSearch: process.env.USE_ATLAS_VECTOR_SEARCH === "true",
   atlasVectorIndexName: process.env.ATLAS_VECTOR_INDEX_NAME || "learnsphere_chunk_vector_index",

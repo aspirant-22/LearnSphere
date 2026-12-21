@@ -1,16 +1,19 @@
 /**
  * @AUTHOR: Garima Mittal
  * @FILE: vectorRetrievalService.js
- * @RESPONSIBILITY: Generates Gemini vector embeddings via @google/genai and provides cosine similarity utilities for RAG retrieval.
- * @DEPENDENCIES: @google/genai, environmentConfig, apiError
+ * @RESPONSIBILITY: Generates Gemini vector embeddings via @google/genai and performs course-scoped hybrid vector retrieval (Atlas $vectorSearch with exact cosine similarity fallback).
+ * @DEPENDENCIES: @google/genai, mongoose, environmentConfig, DocumentChunk, apiError
  */
 
+const mongoose = require("mongoose");
 const { GoogleGenAI } = require("@google/genai");
 const { environmentConfig } = require("../config/environmentConfig");
+const DocumentChunk = require("../models/documentChunkModel");
 const ApiError = require("../utils/apiError");
 
 const EMBEDDING_BATCH_SIZE = 20;
 const FALLBACK_EMBEDDING_MODELS = ["gemini-embedding-001", "text-embedding-004"];
+const DEFAULT_RETRIEVAL_TOP_K = 10;
 
 let cachedGeminiClient = null;
 let cachedGeminiApiKey = "";
@@ -20,7 +23,7 @@ function getGeminiClient() {
   if (!configuredApiKey) {
     throw new ApiError(
       500,
-      "GEMINI_API_KEY is missing. Configure it in backend/.env before processing documents.",
+      "GEMINI_API_KEY is missing. Configure it in backend/.env before processing documents or generating quizzes.",
       "GEMINI_API_KEY_MISSING"
     );
   }
@@ -196,10 +199,198 @@ function computeCosineSimilarity(vectorA, vectorB) {
   return dotProduct / denominator;
 }
 
+async function runAtlasVectorSearchForCourse(courseObjectId, queryEmbedding, topK) {
+  const numCandidates = Math.max(topK * 10, 50);
+
+  // Strictly scope $vectorSearch by courseId inside the vector index filter so cross-course chunks can never leak.
+  const searchResults = await DocumentChunk.aggregate([
+    {
+      $vectorSearch: {
+        index: environmentConfig.atlasVectorIndexName,
+        path: "embedding",
+        queryVector: queryEmbedding,
+        numCandidates,
+        limit: topK,
+        filter: { courseId: courseObjectId },
+      },
+    },
+    {
+      $project: {
+        _id: 1,
+        courseId: 1,
+        documentId: 1,
+        chunkIndex: 1,
+        text: 1,
+        pageStart: 1,
+        pageEnd: 1,
+        similarityScore: { $meta: "vectorSearchScore" },
+      },
+    },
+  ]);
+
+  return searchResults.map((chunkDocument) => ({
+    _id: chunkDocument._id,
+    courseId: chunkDocument.courseId,
+    documentId: chunkDocument.documentId,
+    chunkIndex: chunkDocument.chunkIndex,
+    text: chunkDocument.text,
+    pageStart: chunkDocument.pageStart || 1,
+    pageEnd: chunkDocument.pageEnd || 1,
+    similarityScore: Number(chunkDocument.similarityScore || 0),
+  }));
+}
+
+async function runCosineSimilaritySearchForCourse(courseObjectId, queryEmbedding, topK) {
+  // Explicitly filter by courseId so retrieval never reads chunks belonging to any other course.
+  const courseChunkRecords = await DocumentChunk.find({ courseId: courseObjectId })
+    .select("_id courseId documentId chunkIndex text pageStart pageEnd embedding")
+    .lean();
+
+  if (courseChunkRecords.length === 0) {
+    return { rankedChunks: [], totalCourseChunks: 0 };
+  }
+
+  const scoredChunks = courseChunkRecords
+    .map((chunkDocument) => ({
+      _id: chunkDocument._id,
+      courseId: chunkDocument.courseId,
+      documentId: chunkDocument.documentId,
+      chunkIndex: chunkDocument.chunkIndex,
+      text: chunkDocument.text,
+      pageStart: chunkDocument.pageStart || 1,
+      pageEnd: chunkDocument.pageEnd || 1,
+      similarityScore: computeCosineSimilarity(queryEmbedding, chunkDocument.embedding),
+    }))
+    .sort((chunkA, chunkB) => chunkB.similarityScore - chunkA.similarityScore);
+
+  return {
+    rankedChunks: scoredChunks.slice(0, topK),
+    totalCourseChunks: courseChunkRecords.length,
+  };
+}
+
+function buildInsufficientContextResult({
+  retrievalMethod,
+  threshold,
+  totalCourseChunks,
+  highestSimilarity,
+  reason,
+}) {
+  return {
+    status: "insufficient_context",
+    chunks: [],
+    retrievalMethod,
+    threshold,
+    totalCourseChunks,
+    highestSimilarity: Number((highestSimilarity || 0).toFixed(4)),
+    reason,
+  };
+}
+
+async function retrieveRelevantCourseChunks({
+  courseId,
+  queryText,
+  topK = DEFAULT_RETRIEVAL_TOP_K,
+  minSimilarity = environmentConfig.minSimilarityThreshold,
+}) {
+  if (!courseId || !mongoose.Types.ObjectId.isValid(String(courseId))) {
+    throw new ApiError(400, "A valid courseId is required for retrieval.", "INVALID_COURSE_ID");
+  }
+
+  const normalizedQuery = String(queryText || "").trim();
+  if (!normalizedQuery) {
+    throw new ApiError(400, "A non-empty queryText is required for retrieval.", "EMPTY_QUERY_TEXT");
+  }
+
+  const courseObjectId = new mongoose.Types.ObjectId(String(courseId));
+  const resolvedTopK = Math.max(1, Math.min(Number(topK) || DEFAULT_RETRIEVAL_TOP_K, 30));
+  const similarityThreshold =
+    Number.isFinite(Number(minSimilarity)) && Number(minSimilarity) >= 0
+      ? Number(minSimilarity)
+      : environmentConfig.minSimilarityThreshold;
+
+  const totalCourseChunks = await DocumentChunk.countDocuments({ courseId: courseObjectId });
+  if (totalCourseChunks === 0) {
+    return buildInsufficientContextResult({
+      retrievalMethod: "none",
+      threshold: similarityThreshold,
+      totalCourseChunks: 0,
+      highestSimilarity: 0,
+      reason:
+        "This course has no processed study material chunks yet. Upload and process PDF/DOCX notes before generating a quiz.",
+    });
+  }
+
+  const queryEmbedding = await generateEmbeddingForText(normalizedQuery);
+  let rankedChunks = [];
+  let retrievalMethod = "cosine_similarity_fallback";
+
+  // Attempt MongoDB Atlas $vectorSearch first when enabled; automatically fall back to exact cosine similarity on local MongoDB.
+  if (environmentConfig.useAtlasVectorSearch) {
+    try {
+      rankedChunks = await runAtlasVectorSearchForCourse(
+        courseObjectId,
+        queryEmbedding,
+        resolvedTopK
+      );
+      retrievalMethod = "atlas_vector_search";
+    } catch {
+      const fallbackResult = await runCosineSimilaritySearchForCourse(
+        courseObjectId,
+        queryEmbedding,
+        resolvedTopK
+      );
+      rankedChunks = fallbackResult.rankedChunks;
+      retrievalMethod = "cosine_similarity_fallback";
+    }
+  } else {
+    const cosineResult = await runCosineSimilaritySearchForCourse(
+      courseObjectId,
+      queryEmbedding,
+      resolvedTopK
+    );
+    rankedChunks = cosineResult.rankedChunks;
+  }
+
+  const highestSimilarity = rankedChunks.length > 0 ? rankedChunks[0].similarityScore : 0;
+
+  // Enforce the minimum similarity threshold so weak/off-topic matches refuse rather than causing hallucination.
+  const qualifyingChunks = rankedChunks.filter(
+    (chunkItem) => chunkItem.similarityScore >= similarityThreshold
+  );
+
+  if (qualifyingChunks.length === 0) {
+    return buildInsufficientContextResult({
+      retrievalMethod,
+      threshold: similarityThreshold,
+      totalCourseChunks,
+      highestSimilarity,
+      reason: `No course study material chunks met the minimum similarity threshold (${similarityThreshold.toFixed(
+        2
+      )}). Highest match score was ${highestSimilarity.toFixed(
+        2
+      )}. Try a topic closer to the uploaded lecture notes or upload more relevant material.`,
+    });
+  }
+
+  return {
+    status: "ok",
+    chunks: qualifyingChunks.map((chunkItem) => ({
+      ...chunkItem,
+      similarityScore: Number(chunkItem.similarityScore.toFixed(4)),
+    })),
+    retrievalMethod,
+    threshold: similarityThreshold,
+    totalCourseChunks,
+    highestSimilarity: Number(highestSimilarity.toFixed(4)),
+  };
+}
+
 module.exports = {
   getGeminiClient,
   getCandidateEmbeddingModels,
   generateEmbeddingForText,
   generateEmbeddingsForTexts,
   computeCosineSimilarity,
+  retrieveRelevantCourseChunks,
 };

@@ -19,6 +19,7 @@ import {
   Globe,
   EyeOff,
   ArrowRight,
+  Sparkles,
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import CourseFormModal from "../../components/instructor/CourseFormModal";
@@ -36,6 +37,7 @@ import { formatShortDate } from "../../utils/formatters";
 const INSTRUCTOR_NAVIGATION_ITEMS = [
   { label: "Dashboard", to: "/instructor/dashboard", icon: LayoutDashboard },
   { label: "My Courses", to: "/instructor/courses", icon: BookOpen },
+  { label: "AI Quiz Generator", to: "/instructor/ai-generator", icon: Sparkles },
 ];
 
 export default function InstructorCoursesPage() {

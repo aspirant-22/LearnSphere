@@ -40,11 +40,11 @@
 ---
 
 ## Milestone 4 — Grounded RAG Quiz Generator & Prompt-Injection Guardrails
-- **Backend:** `Quiz` model (with `auditPlugin`), hybrid retrieval in `vectorRetrievalService.js` (Atlas `$vectorSearch` primary + exact cosine-similarity fallback, `courseId` filter, relevance threshold), `ragQuizGenerationService.js` (XML `<untrusted_study_material>` delimiters, strict system instruction, `@google/genai` `gemini-2.5-flash` with `responseSchema`), `quizValidationSchema.js` (Zod verification of `sourceChunks`, `correctAnswer` in `options`, no duplicate options), `POST /api/ai/generate-quiz` and `POST /api/ai/regenerate-question`.
+- **Backend:** `Quiz` model (with `auditPlugin`), hybrid retrieval in `vectorRetrievalService.js` (Atlas `$vectorSearch` primary + exact cosine-similarity fallback, `courseId` filter, relevance threshold), `ragQuizGenerationService.js` (XML `<untrusted_study_material>` delimiters, strict system instruction, `@google/genai` `gemini-helium` with `responseSchema`), `quizValidationSchema.js` (Zod verification of `sourceChunks`, `correctAnswer` in `options`, no duplicate options), `POST /api/ai/generate-quiz` and `POST /api/ai/regenerate-question`.
 - **Frontend:** Instructor AI Quiz Generator page (course, topic focus, question count 3–15, difficulty, type, marks per question) with loading state and clear `insufficient_context` feedback.
 - **Verification:** Retrieval scoping, insufficient-context refusal, XML prompt-injection defense, Zod citation checks, and draft-only save verified.
 - **Commit:** `feat(ai): implement grounded RAG quiz generator with security guardrails`
-- **Status:** Pending
+- **Status:** Completed
 
 ---
 
