@@ -60,6 +60,10 @@ Every major capability across the Instructor Portal, RAG Pipeline, Human-in-the-
 - **How it works under the hood:** Courses follow a strict `draft` ↔ `published` state machine. `verifyCourseOwnership` (`courseOwnershipMiddleware.js`) isolates all write and private read operations to the owning `instructorId`. Student catalog queries filter strictly on `status: "published"`, and direct requests to a draft course ID return HTTP `403`.
 - **Why it matters:** Protects work-in-progress curricula, prevents cross-instructor tampering, and eliminates accidental exposure of unpublished study materials or quizzes.
 
+<img width="960" height="540" alt="Screenshot 2026-12-22 012536" src="https://github.com/user-attachments/assets/a7b2c516-9657-4e22-9924-27bef96bd23c" />
+
+
+
 ---
 
 ### 3. Private Document Upload & Magic-Byte Validation
@@ -68,8 +72,6 @@ Every major capability across the Instructor Portal, RAG Pipeline, Human-in-the-
 - **Why it matters:** Stops spoofed executables/scripts disguised as `.pdf`, eliminates public bucket/URL exposure, prevents MIME-sniffing attacks, and avoids orphaned vectors in MongoDB.
 
 > <img width="960" height="540" alt="Screenshot 2026-12-22 012754" src="https://github.com/user-attachments/assets/12a50023-2cf3-491f-a39b-91fa345ad2cf" />
-> <img width="960" height="540" alt="Screenshot 2026-12-22 012822" src="https://github.com/user-attachments/assets/1b80c7e6-3da9-4500-98a2-0e2eccbe8fad" />
-
 
 ---
 
@@ -77,6 +79,8 @@ Every major capability across the Instructor Portal, RAG Pipeline, Human-in-the-
 - **What it does:** Parses uploaded lecture materials in the background with live status tracking (`Uploaded` → `Processing` → `Processed` | `Failed`) and supports safe re-processing.
 - **How it works under the hood:** `documentProcessingService.js` extracts PDF text with **page boundary tracking** via `pdf-parse` (`PDFParse`) and DOCX text via `mammoth`. It rejects scanned/image-only or empty PDFs containing `< 50` readable alphanumeric characters (`SCANNED_OR_EMPTY_DOCUMENT`) and gracefully rejects legacy binary `.doc` files with conversion guidance. Clean text is segmented into **~900-character overlapping chunks** with **~150-character overlap** snapping to natural sentence/paragraph boundaries while preserving `pageStart` and `pageEnd`. Embeddings are generated in batches *before* old chunks are replaced (`deleteMany` + `insertMany`), ensuring idempotent re-processing with zero data loss on transient API failures.
 - **Why it matters:** Keeps upload HTTP responses instant, prevents OCR-free blank documents from polluting vector search, preserves cross-page context for definitions/formulas, and guarantees duplicate-free retries.
+
+> <img width="960" height="540" alt="Screenshot 2026-12-22 012822" src="https://github.com/user-attachments/assets/1b80c7e6-3da9-4500-98a2-0e2eccbe8fad" />
 
 ---
 
