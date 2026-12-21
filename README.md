@@ -12,7 +12,17 @@
 
 ## Executive Summary
 
-**LearnSphere** transforms static lecture notes (`.pdf` and `.docx`) into citation-verified, instructor-approved assessments delivered through a secure student portal. Built on the MERN stack with Google's official `@google/genai` SDK, LearnSphere eliminates LLM hallucinations and common ed-tech security flaws by enforcing **course-scoped hybrid vector retrieval**, **XML prompt-injection isolation**, **Zod citation verification**, **mandatory human-in-the-loop review**, **private magic-byte-validated document storage**, **pre-submission answer-key stripping**, and **backend-only grading**.
+**LearnSphere** transforms static lecture notes (`.pdf` and `.docx`) into citation-verified, instructor-approved assessments delivered through a secure student portal. Built on the MERN stack with Google's official `@google/genai` SDK, LearnSphere eliminates LLM hallucinations and common ed-tech security flaws by enforcing **course-scoped hybrid vector retrieval**, **XML prompt-injection isolation**, **Zod citation verification**, **mandatory human-in-the-loop review**, **private magic-byte-validated document storage**, **pre-submission answer-key stripping**, and **backend-only timed grading**.
+
+---
+
+## 🎬 Project Demo Video
+
+<div align="center">
+  <a href="https://youtu.be/vCkQF2n4Zsc" target="_blank" rel="noopener noreferrer">
+    <img src="https://github.com/user-attachments/assets/dc4ebcb6-adfc-4432-a0de-42119cf58b47?text=Watch+LearnSphere%0ADemo+Video%0A(500x500)" alt="Watch LearnSphere Demo Video" width="960" height="540" />
+  <p><strong>Click the thumbnail above to watch the full end-to-end LearnSphere walkthrough on YouTube.</strong></p>
+</div>
 
 ---
 
@@ -25,7 +35,7 @@
 | **Prompt Injection in Uploaded PDFs** | Untrusted study material is wrapped inside `<untrusted_study_material>` XML delimiters with regex tag neutralization and strict system instructions treating text solely as data. |
 | **Unreviewed Questions Going Live** | AI quizzes always persist as `draft` with `isApproved: false`. Publishing enforces a 3-gate FSM check (approved status, all questions approved, parent course `published`). |
 | **Answer-Key Leakage in DevTools** | `stripAnswerKeyForStudentView` removes `correctAnswer`, `explanation`, and `sourceChunks` from every pre-submission student payload. |
-| **Client-Side Score Tampering** | `submitQuizAttemptSchema` strips unknown fields and `calculateAndRecordQuizAttempt` grades exclusively against MongoDB's authoritative `Quiz` document. |
+| **Client-Side Score & Timer Tampering** | `submitQuizAttemptSchema` strips unknown fields, `calculateAndRecordQuizAttempt` grades exclusively against MongoDB's authoritative `Quiz` document, and the server enforces time windows (`QUIZ_TIME_EXPIRED`). |
 | **Unsafe File Uploads & Public URLs** | Files are stored outside static web roots in `backend/private_uploads/` with UUID filenames, MIME/extension/magic-byte verification, path-traversal guards, and enrollment-gated downloads. |
 | **Scanned/Legacy Document Failures** | Extraction rejects scanned/image-only PDFs (< 50 alphanumeric chars) and legacy binary `.doc` files with clear actionable error states instead of indexing noise. |
 
@@ -33,13 +43,80 @@
 
 ## Core Feature Deep Dive
 
-- **Role-Based Access Control & Ownership Isolation:** Stateless JWT authentication (`bcryptjs` hashed passwords with `select: false`) enforced by `authenticateUser`, `authorizeRole`, and `verifyCourseOwnership`.
-- **Private Document Pipeline:** Drag-and-drop uploads with Multer disk storage, `%PDF` / `PK\x03\x04` / `D0 CF 11 E0` magic-byte checks, background extraction via `pdf-parse` and `mammoth`, ~900-char overlapping chunks (~150-char overlap) with `pageStart`/`pageEnd`, and idempotent re-processing.
-- **Grounded Gemini AI Quiz Generator:** Structured JSON Outputs (`responseSchema`) via `@google/genai` with configurable topic focus, question count (3–15), difficulty (`easy`/`medium`/`hard`), type (`mcq`/`true_false`/`mixed`), and marks per question.
-- **Instructor Review & Publishing Workspace:** Side-by-side source citation excerpts, inline question editing (auto-resets live quizzes to `draft`), single-question RAG regeneration, bulk/individual approval, and guarded publishing.
-- **Student Portal & Analytics Dashboards:** Searchable course catalog, duplicate-safe enrollment (`409 ALREADY_ENROLLED`), distraction-free quiz attempt engine, post-submission review with explanations, and live **Recharts** analytics for both roles.
+Every major capability across the Instructor Portal, RAG Pipeline, Human-in-the-Loop Governance, Student Assessment Engine, and Analytics layer is documented below.
+
+### 1. Role-Based Authentication & 1-Click Demo Personas
+- **What it does:** Provides secure registration, login, session persistence, and role-segregated portals (`instructor` vs. `student`), plus **1-click evaluator persona switching** for `Instructor`, `Student 1`, and `Student 2` directly on the sign-in screen.
+- **How it works under the hood:** Passwords are hashed with `bcryptjs` and excluded from queries by default via `select: false` (and stripped in JSON transforms). Stateless JWT tokens are issued on authentication, verified by `authenticateUser`, and scoped by `authorizeRole`. Every domain model attaches `auditPlugin` (`backend/src/models/plugins/auditPlugin.js`) to enforce `{ timestamps: true }` and track `updatedBy` ObjectIds.
+- **Why it matters:** Prevents horizontal/vertical privilege escalation, eliminates password hash leaks in API responses, provides full mutation auditability, and lets evaluators explore every persona instantly without manual account setup.
+
+> ![Split-Screen Sign In & 1-Click Demo Persona Switcher](https://github.com/user-attachments/assets/a18e4d78-1b5d-4f0e-97a6-d1e3460dddc0?text=01+%7C+Split-Screen+Sign+In+%26+1-Click+Demo+Persona+Switcher)
+
 
 ---
+
+### 2. Course Lifecycle & Visibility Guardrails
+- **What it does:** Lets instructors create, edit, categorize, publish/unpublish, and delete courses while ensuring students can only browse and access published courses.
+- **How it works under the hood:** Courses follow a strict `draft` ↔ `published` state machine. `verifyCourseOwnership` (`courseOwnershipMiddleware.js`) isolates all write and private read operations to the owning `instructorId`. Student catalog queries filter strictly on `status: "published"`, and direct requests to a draft course ID return HTTP `403`.
+- **Why it matters:** Protects work-in-progress curricula, prevents cross-instructor tampering, and eliminates accidental exposure of unpublished study materials or quizzes.
+
+---
+
+### 3. Private Document Upload & Magic-Byte Validation
+- **What it does:** Supports drag-and-drop PDF and DOCX lecture note uploads up to **10 MB**, secure enrollment-gated downloads, and cascading cleanup when a document or course is deleted.
+- **How it works under the hood:** Multer writes uploads to `backend/private_uploads/` (never statically mounted by Express) under sanitized UUID filenames (`crypto.randomUUID() + extension`). `privateStorageService.js` performs three-layer validation: file extension, MIME type, and leading **magic-byte signatures** (`%PDF`, `PK\x03\x04` for DOCX, and OLE `D0 CF 11 E0` for `.doc`). Downloads pass through `resolvePrivateDocumentPath()` to block path traversal (`../`, `..\\`, null bytes), verify instructor ownership or active student enrollment, and stream with `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`. Deleting a document cascades to remove its physical file and all associated `DocumentChunk` records.
+- **Why it matters:** Stops spoofed executables/scripts disguised as `.pdf`, eliminates public bucket/URL exposure, prevents MIME-sniffing attacks, and avoids orphaned vectors in MongoDB.
+
+<img width="500" height="300" alt="Screenshot 2026-12-22 012754" src="https://github.com/user-attachments/assets/12a50023-2cf3-491f-a39b-91fa345ad2cf" /> <img width="500" height="300" alt="Screenshot 2026-12-22 012822" src="https://github.com/user-attachments/assets/1b80c7e6-3da9-4500-98a2-0e2eccbe8fad" />
+
+
+---
+
+### 4. Asynchronous Document Processing & Overlapping Chunking
+- **What it does:** Parses uploaded lecture materials in the background with live status tracking (`Uploaded` → `Processing` → `Processed` | `Failed`) and supports safe re-processing.
+- **How it works under the hood:** `documentProcessingService.js` extracts PDF text with **page boundary tracking** via `pdf-parse` (`PDFParse`) and DOCX text via `mammoth`. It rejects scanned/image-only or empty PDFs containing `< 50` readable alphanumeric characters (`SCANNED_OR_EMPTY_DOCUMENT`) and gracefully rejects legacy binary `.doc` files with conversion guidance. Clean text is segmented into **~900-character overlapping chunks** with **~150-character overlap** snapping to natural sentence/paragraph boundaries while preserving `pageStart` and `pageEnd`. Embeddings are generated in batches *before* old chunks are replaced (`deleteMany` + `insertMany`), ensuring idempotent re-processing with zero data loss on transient API failures.
+- **Why it matters:** Keeps upload HTTP responses instant, prevents OCR-free blank documents from polluting vector search, preserves cross-page context for definitions/formulas, and guarantees duplicate-free retries.
+
+---
+
+### 5. Course-Scoped Hybrid RAG & Prompt-Injection Defense
+- **What it does:** Generates syllabus-grounded quizzes from a course's uploaded documents based on topic focus, difficulty (`easy`/`medium`/`hard`), question type (`mcq`/`true_false`/`mixed`), question count, marks, and optional time limit—while refusing off-topic prompts.
+- **How it works under the hood:** The topic query is embedded via `gemini-embedding-001` (`GEMINI_EMBEDDING_MODEL`). `vectorRetrievalService.js` executes MongoDB Atlas `$vectorSearch` filtered strictly by `courseId` when `USE_ATLAS_VECTOR_SEARCH=true`, with an automatic **deterministic cosine-similarity fallback** for local MongoDB deployments. If no chunks pass the `minSimilarity` threshold (default `0.45`), the pipeline returns `insufficient_context` without calling the LLM. Retrieved chunks are sanitized and wrapped inside **`<untrusted_study_material>` XML delimiters** with strict system instructions treating their text solely as passive data. Generation uses `@google/genai` (`gemini-3.5-flash-lite`, configurable via `GEMINI_GENERATION_MODEL`) with structured JSON outputs (`responseSchema`), followed by **Zod verification** ensuring every question's `sourceChunks` array is a non-empty subset of the actually retrieved chunk IDs, options have no duplicates, and `correctAnswer` matches an option verbatim.
+- **Why it matters:** Eliminates cross-course data leakage, prevents hallucinated out-of-syllabus questions, neutralizes indirect prompt injections hidden inside student/instructor PDFs, and mathematically verifies every AI citation.
+
+> <img width="960" height="540" alt="Screenshot 2026-12-22 012925" src="https://github.com/user-attachments/assets/a290ff93-f246-4997-9098-7d989383dcef" />
+
+---
+
+### 6. Human-in-the-Loop (HITL) Quiz Governance
+- **What it does:** Gives instructors full editorial oversight over every AI-generated question before any student can see it—complete with evidence inspection, inline editing, single-question regeneration, approval toggles, and gated publishing.
+- **How it works under the hood:** All AI quizzes persist strictly as `draft` with every question initialized to `isApproved: false`. The review workspace renders expandable **Source Citation Evidence Panels** showing the source document name, exact `pageStart`–`pageEnd` range, and highlighted text excerpt. Instructors can edit question text/options/explanations inline, delete weak items, or trigger **single-question RAG regeneration** against the course's chunks. Editing or regenerating any question in an `approved` or `published` quiz automatically **resets the quiz back to `draft`**. Publishing enforces **3 backend gates**: quiz status must be `approved`, every question must have `isApproved === true`, and the parent course must be `published`.
+- **Why it matters:** Keeps educators accountable for academic quality, eliminates unreviewed AI errors reaching students, and ensures post-publish edits cannot slip live without re-verification.
+
+> <img width="960" height="540" alt="Screenshot 2026-12-22 013024" src="https://github.com/user-attachments/assets/1fb22a5e-2306-4236-b8f1-7e5e9b69cb05" />
+
+
+---
+
+### 7. Student Portal, Answer-Key Stripping & Timed Auto-Submit Engine
+- **What it does:** Provides a searchable published course catalog, one-click enrollment, distraction-free timed quiz taking with a live `MM:SS` countdown timer, automatic submission at `00:00`, and rich post-submission review breakdowns.
+- **How it works under the hood:** Enrollment enforces a unique compound MongoDB index `{ studentId: 1, courseId: 1 }`, mapping duplicate attempts to HTTP `409 ALREADY_ENROLLED`. When an enrolled student opens a published quiz (`GET /api/quizzes/:id`), `stripAnswerKeyForStudentView` removes `correctAnswer`, `explanation`, `sourceChunks`, and `isApproved` before the JSON ever leaves the server. During the attempt, the client displays a live **`MM:SS` countdown timer** with visual warning states and auto-submits at `00:00`. On submission, the server enforces the configured `timeLimitMinutes` window (rejecting late payloads with `QUIZ_TIME_EXPIRED`), strips any client-injected scoring fields via Zod, and grades authoritatively against MongoDB inside `calculateAndRecordQuizAttempt`.
+- **Why it matters:** Stops answer-key inspection via browser DevTools, eliminates race-condition duplicate enrollments, guarantees fair timed assessments, and prevents client-side score tampering.
+
+<img width="500" height="300" alt="Screenshot 2026-12-22 023953" src="https://github.com/user-attachments/assets/c85661cc-3cf8-4823-afb1-1b58d2c16635" /> <img width="500" height="300" alt="Screenshot 2026-12-22 023925" src="https://github.com/user-attachments/assets/281cf8a6-f6ac-4337-bf9e-0d0007f5d4bd" />
+
+---
+
+### 8. Role-Specific Analytics Dashboards (Recharts)
+- **What it does:** Delivers tailored, data-rich visual dashboards for both instructors and students immediately upon login.
+- **How it works under the hood:** Aggregated backend endpoints (`GET /api/instructor/analytics` and `GET /api/student/progress`) compute live metrics from MongoDB collections. **Instructors** view KPI cards (courses, documents, quizzes, enrollments, average scores) alongside Recharts quiz performance and pass-rate visualizations. **Students** track their score progression over time, completion rates across enrolled courses, and historical graded attempts with full question-by-question explanations.
+- **Why it matters:** Surfaces actionable insights into cohort comprehension and individual learning trajectories without manual spreadsheet exports.
+
+<img width="500" height="300" alt="Screenshot 2026-12-22 024558" src="https://github.com/user-attachments/assets/213f1797-3dd0-4ce2-a9db-318c7cb308f1" /> <img width="500" height="300" alt="Screenshot 2026-12-22 013116" src="https://github.com/user-attachments/assets/5533cbd4-488a-46b8-b60a-df4cd2f3f0b8" />
+
+---
+
+
 
 ## Architecture Diagrams
 
