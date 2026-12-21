@@ -16,6 +16,9 @@ import InstructorCourseDetailPage from "../pages/instructor/InstructorCourseDeta
 import InstructorQuizGeneratorPage from "../pages/instructor/InstructorQuizGeneratorPage";
 import InstructorQuizReviewPage from "../pages/instructor/InstructorQuizReviewPage";
 import StudentDashboardPage from "../pages/student/StudentDashboardPage";
+import StudentCatalogPage from "../pages/student/StudentCatalogPage";
+import StudentCourseDetailPage from "../pages/student/StudentCourseDetailPage";
+import StudentQuizAttemptPage from "../pages/student/StudentQuizAttemptPage";
 
 function RootRedirect() {
   const { currentUser, isAuthenticated, isInitializingSession } = useAuth();
@@ -94,6 +97,42 @@ export default function AppRouter() {
         element={
           <ProtectedRoute allowedRoles={["student"]}>
             <StudentDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/student/catalog"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <StudentCatalogPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/student/courses/:id"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <StudentCourseDetailPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/student/quizzes/:id/attempt"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <StudentQuizAttemptPage mode="attempt" />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/student/attempts/:attemptId"
+        element={
+          <ProtectedRoute allowedRoles={["student"]}>
+            <StudentQuizAttemptPage mode="review" />
           </ProtectedRoute>
         }
       />

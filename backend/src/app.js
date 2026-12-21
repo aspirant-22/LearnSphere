@@ -15,6 +15,8 @@ const courseRouter = require("./routes/courseRoutes");
 const documentRouter = require("./routes/documentRoutes");
 const aiRouter = require("./routes/aiRoutes");
 const quizRouter = require("./routes/quizRoutes");
+const studentRouter = require("./routes/studentRoutes");
+const instructorRouter = require("./routes/instructorRoutes");
 const {
   notFoundMiddleware,
   errorHandlerMiddleware,
@@ -69,6 +71,8 @@ app.use("/api/courses", courseRouter);
 app.use("/api/documents", documentRouter);
 app.use("/api/ai", aiRouter);
 app.use("/api/quizzes", quizRouter);
+app.use("/api/student", studentRouter);
+app.use("/api/instructor", instructorRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorHandlerMiddleware);

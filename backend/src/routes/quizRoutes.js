@@ -1,8 +1,8 @@
 /**
  * @AUTHOR: Garima Mittal
  * @FILE: quizRoutes.js
- * @RESPONSIBILITY: Defines authenticated, instructor-only Express routes for quiz review, citation inspection, question editing/deletion, approval, and publishing.
- * @DEPENDENCIES: express, authenticationMiddleware, roleAuthorizationMiddleware, quizController
+ * @RESPONSIBILITY: Defines authenticated quiz routes with role-aware GET (answer key stripped for students), student attempt submission, and instructor-only review/publishing endpoints.
+ * @DEPENDENCIES: express, authenticationMiddleware, roleAuthorizationMiddleware, quizController, studentController
  */
 
 const express = require("express");
@@ -16,17 +16,31 @@ const {
   approveQuiz,
   publishQuiz,
 } = require("../controllers/quizController");
+const {
+  getStudentQuizForAttempt,
+  submitQuizAttempt,
+} = require("../controllers/studentController");
 
 const quizRouter = express.Router();
 
 quizRouter.use(authenticateUser);
-quizRouter.use(authorizeRole("instructor"));
 
-quizRouter.get("/", listInstructorQuizzes);
-quizRouter.get("/:id", getQuizById);
-quizRouter.put("/:id/questions/:questionId", updateQuizQuestion);
-quizRouter.delete("/:id/questions/:questionId", deleteQuizQuestion);
-quizRouter.post("/:id/approve", approveQuiz);
-quizRouter.post("/:id/publish", publishQuiz);
+// Role-aware quiz fetch: students strictly receive the answer-key-stripped payload.
+quizRouter.get("/:id", (request, response, next) => {
+  if (request.user?.role === "student") {
+    return getStudentQuizForAttempt(request, response, next);
+  }
+  return getQuizById(request, response, next);
+});
+
+// Student-only backend-graded quiz attempt submission.
+quizRouter.post("/:id/attempts", authorizeRole("student"), submitQuizAttempt);
+
+// Instructor-only quiz management and HITL publishing workflow.
+quizRouter.get("/", authorizeRole("instructor"), listInstructorQuizzes);
+quizRouter.put("/:id/questions/:questionId", authorizeRole("instructor"), updateQuizQuestion);
+quizRouter.delete("/:id/questions/:questionId", authorizeRole("instructor"), deleteQuizQuestion);
+quizRouter.post("/:id/approve", authorizeRole("instructor"), approveQuiz);
+quizRouter.post("/:id/publish", authorizeRole("instructor"), publishQuiz);
 
 module.exports = quizRouter;

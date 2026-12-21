@@ -23,6 +23,7 @@ const {
   listCourseDocuments,
 } = require("../controllers/documentController");
 const { listQuizzesByCourse } = require("../controllers/quizController");
+const { enrollInCourse } = require("../controllers/studentController");
 
 const courseRouter = express.Router();
 
@@ -31,6 +32,7 @@ courseRouter.use(authenticateUser);
 courseRouter.get("/", listCourses);
 courseRouter.post("/", authorizeRole("instructor"), createCourse);
 courseRouter.get("/:id", getCourseById);
+courseRouter.post("/:id/enroll", authorizeRole("student"), enrollInCourse);
 courseRouter.put("/:id", authorizeRole("instructor"), verifyCourseOwnership, updateCourse);
 courseRouter.delete("/:id", authorizeRole("instructor"), verifyCourseOwnership, deleteCourse);
 courseRouter.post(
