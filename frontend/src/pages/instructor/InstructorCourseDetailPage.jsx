@@ -21,6 +21,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  RefreshCw,
+  Layers,
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import DocumentUploader from "../../components/instructor/DocumentUploader";
@@ -35,6 +37,8 @@ import {
   deleteCourseById,
   deleteDocumentById,
   downloadPrivateDocument,
+  fetchDocumentStatus,
+  reprocessDocumentById,
 } from "../../services/courseService";
 import { formatFileSize, formatShortDate } from "../../utils/formatters";
 
@@ -80,6 +84,7 @@ export default function InstructorCourseDetailPage() {
 
   const [isDeleteCourseModalOpen, setIsDeleteCourseModalOpen] = useState(false);
   const [isDeletingCourse, setIsDeletingCourse] = useState(false);
+  const [reprocessingDocumentIds, setReprocessingDocumentIds] = useState({});
 
   const loadCourseWorkspace = useCallback(async () => {
     setIsLoadingPage(true);
@@ -105,6 +110,56 @@ export default function InstructorCourseDetailPage() {
   useEffect(() => {
     loadCourseWorkspace();
   }, [loadCourseWorkspace]);
+
+  const activeProcessingDocumentIds = documents
+    .filter(
+      (studyDocument) =>
+        studyDocument.processingStatus === "Uploaded" ||
+        studyDocument.processingStatus === "Processing"
+    )
+    .map((studyDocument) => studyDocument._id)
+    .join(",");
+
+  useEffect(() => {
+    if (!activeProcessingDocumentIds) {
+      return undefined;
+    }
+
+    const idsToPoll = activeProcessingDocumentIds.split(",").filter(Boolean);
+    const pollingTimer = window.setInterval(async () => {
+      try {
+        const statusUpdates = await Promise.all(
+          idsToPoll.map(async (documentId) => {
+            try {
+              return await fetchDocumentStatus(documentId);
+            } catch {
+              return null;
+            }
+          })
+        );
+
+        const updatesById = new Map(
+          statusUpdates
+            .filter(Boolean)
+            .map((updatedDocument) => [updatedDocument._id, updatedDocument])
+        );
+
+        if (updatesById.size === 0) {
+          return;
+        }
+
+        setDocuments((previousDocuments) =>
+          previousDocuments.map((existingDocument) =>
+            updatesById.get(existingDocument._id) || existingDocument
+          )
+        );
+      } catch {
+        // Ignore transient polling failures; next interval will retry automatically.
+      }
+    }, 2500);
+
+    return () => window.clearInterval(pollingTimer);
+  }, [activeProcessingDocumentIds]);
 
   const handleTogglePublish = async () => {
     if (!course) {
@@ -167,6 +222,42 @@ export default function InstructorCourseDetailPage() {
         message:
           requestError?.response?.data?.message ||
           "Failed to download document from private storage.",
+      });
+    }
+  };
+
+  const handleReprocessDocument = async (studyDocument) => {
+    const targetDocumentId = studyDocument._id;
+    setReprocessingDocumentIds((previousState) => ({
+      ...previousState,
+      [targetDocumentId]: true,
+    }));
+
+    try {
+      const updatedDocument = await reprocessDocumentById(targetDocumentId);
+      setDocuments((previousDocuments) =>
+        previousDocuments.map((existingDocument) =>
+          existingDocument._id === targetDocumentId
+            ? updatedDocument
+            : existingDocument
+        )
+      );
+      setToastNotification({
+        type: "success",
+        message: `Reprocessing started for "${studyDocument.originalFileName}".`,
+      });
+    } catch (requestError) {
+      setToastNotification({
+        type: "error",
+        message:
+          requestError?.response?.data?.message ||
+          "Failed to trigger document reprocessing.",
+      });
+    } finally {
+      setReprocessingDocumentIds((previousState) => {
+        const nextState = { ...previousState };
+        delete nextState[targetDocumentId];
+        return nextState;
       });
     }
   };
@@ -363,6 +454,7 @@ export default function InstructorCourseDetailPage() {
                       <th className="px-6 py-3">Document</th>
                       <th className="px-4 py-3">Type</th>
                       <th className="px-4 py-3">Size</th>
+                      <th className="px-4 py-3">Chunks</th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3">Uploaded</th>
                       <th className="px-6 py-3 text-right">Actions</th>
@@ -403,6 +495,17 @@ export default function InstructorCourseDetailPage() {
                             {formatFileSize(studyDocument.sizeBytes)}
                           </td>
                           <td className="px-4 py-3.5">
+                            {studyDocument.chunkCount > 0 ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 tabular-nums">
+                                <Layers className="h-3 w-3" />
+                                {studyDocument.chunkCount}{" "}
+                                {studyDocument.chunkCount === 1 ? "chunk" : "chunks"}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5">
                             <span
                               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${statusMeta.classes}`}
                             >
@@ -421,6 +524,32 @@ export default function InstructorCourseDetailPage() {
                           </td>
                           <td className="px-6 py-3.5 text-right">
                             <div className="inline-flex items-center gap-1">
+                              {(studyDocument.processingStatus === "Failed" ||
+                                studyDocument.processingStatus === "Processed") && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(reprocessingDocumentIds[studyDocument._id])}
+                                  onClick={() => handleReprocessDocument(studyDocument)}
+                                  title={
+                                    studyDocument.processingStatus === "Failed"
+                                      ? "Retry processing"
+                                      : "Reprocess document"
+                                  }
+                                  className={`rounded-lg p-1.5 transition-colors disabled:opacity-50 ${
+                                    studyDocument.processingStatus === "Failed"
+                                      ? "text-amber-600 hover:bg-amber-50 hover:text-amber-700"
+                                      : "text-slate-500 hover:bg-brand-50 hover:text-brand-600"
+                                  }`}
+                                >
+                                  <RefreshCw
+                                    className={`h-4 w-4 ${
+                                      reprocessingDocumentIds[studyDocument._id]
+                                        ? "animate-spin"
+                                        : ""
+                                    }`}
+                                  />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => handleDownloadDocument(studyDocument)}

@@ -68,6 +68,16 @@ export async function uploadDocumentToCourse(courseId, selectedFile, onProgressC
   return response.data.document;
 }
 
+export async function fetchDocumentStatus(documentId) {
+  const response = await apiClient.get(`/documents/${documentId}/status`);
+  return response.data.document;
+}
+
+export async function reprocessDocumentById(documentId) {
+  const response = await apiClient.post(`/documents/${documentId}/reprocess`);
+  return response.data.document;
+}
+
 export async function deleteDocumentById(documentId) {
   const response = await apiClient.delete(`/documents/${documentId}`);
   return response.data;

@@ -2,7 +2,7 @@
  * @AUTHOR: Garima Mittal
  * @FILE: documentController.js
  * @RESPONSIBILITY: Manages secure private document uploads, listing, status checks, gated downloads, and cascading deletions.
- * @DEPENDENCIES: fs, Course, Document, Enrollment, courseOwnershipMiddleware, privateStorageService, courseController, apiError, asyncHandler
+ * @DEPENDENCIES: fs, Course, Document, Enrollment, courseOwnershipMiddleware, privateStorageService, documentProcessingService, courseController, apiError, asyncHandler
  */
 
 const fs = require("fs");
@@ -18,6 +18,7 @@ const {
   deleteAbsoluteFileSilently,
 } = require("../services/privateStorageService");
 const { deleteCollectionRecordsByFilter } = require("./courseController");
+const { scheduleDocumentProcessing } = require("../services/documentProcessingService");
 const ApiError = require("../utils/apiError");
 const wrapAsyncController = require("../utils/asyncHandler");
 
@@ -122,9 +123,12 @@ const uploadCourseDocument = wrapAsyncController(async (request, response) => {
     throw databaseError;
   }
 
+  // Trigger async extraction, chunking, and Gemini embedding generation without blocking upload response.
+  scheduleDocumentProcessing(createdDocument._id, request.user._id);
+
   return response.status(201).json({
     success: true,
-    message: "Document uploaded securely to private storage.",
+    message: "Document uploaded securely. Processing and indexing started in the background.",
     document: formatPublicDocumentResponse(createdDocument),
   });
 });
@@ -186,6 +190,48 @@ const downloadDocument = wrapAsyncController(async (request, response) => {
   return response.sendFile(privateFilePath);
 });
 
+const reprocessDocument = wrapAsyncController(async (request, response) => {
+  const studyDocument = await Document.findById(request.params.id);
+  if (!studyDocument) {
+    throw new ApiError(404, "Document not found.", "DOCUMENT_NOT_FOUND");
+  }
+
+  const courseDocument = await Course.findById(studyDocument.courseId).lean();
+  if (!courseDocument) {
+    throw new ApiError(404, "Parent course not found.", "COURSE_NOT_FOUND");
+  }
+
+  if (!isInstructorCourseOwner(courseDocument, request.user)) {
+    throw new ApiError(
+      403,
+      "Only the owning instructor can reprocess documents for this course.",
+      "FORBIDDEN_DOCUMENT_REPROCESS"
+    );
+  }
+
+  const privateFilePath = resolvePrivateDocumentPath(studyDocument.storedFileName);
+  if (!fs.existsSync(privateFilePath)) {
+    throw new ApiError(
+      404,
+      "The source file is missing from private storage and cannot be reprocessed.",
+      "DOCUMENT_FILE_MISSING"
+    );
+  }
+
+  studyDocument.processingStatus = "Processing";
+  studyDocument.processingError = "";
+  studyDocument.updatedBy = request.user._id;
+  await studyDocument.save();
+
+  scheduleDocumentProcessing(studyDocument._id, request.user._id);
+
+  return response.status(202).json({
+    success: true,
+    message: "Document queued for reprocessing.",
+    document: formatPublicDocumentResponse(studyDocument),
+  });
+});
+
 const deleteDocument = wrapAsyncController(async (request, response) => {
   const studyDocument = await Document.findById(request.params.id);
   if (!studyDocument) {
@@ -229,5 +275,6 @@ module.exports = {
   listCourseDocuments,
   getDocumentStatus,
   downloadDocument,
+  reprocessDocument,
   deleteDocument,
 };

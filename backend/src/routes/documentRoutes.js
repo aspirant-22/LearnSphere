@@ -11,6 +11,7 @@ const { authorizeRole } = require("../middleware/roleAuthorizationMiddleware");
 const {
   getDocumentStatus,
   downloadDocument,
+  reprocessDocument,
   deleteDocument,
 } = require("../controllers/documentController");
 
@@ -20,6 +21,7 @@ documentRouter.use(authenticateUser);
 
 documentRouter.get("/:id/status", getDocumentStatus);
 documentRouter.get("/:id/download", downloadDocument);
+documentRouter.post("/:id/reprocess", authorizeRole("instructor"), reprocessDocument);
 documentRouter.delete("/:id", authorizeRole("instructor"), deleteDocument);
 
 module.exports = documentRouter;

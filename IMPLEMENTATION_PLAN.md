@@ -35,7 +35,7 @@
 - **Frontend:** Live status polling in Instructor Course Detail page, error detail display for scanned/legacy files, chunk count badge, retry trigger.
 - **Verification:** Text extraction, page preservation, overlapping chunking, idempotency, scanned-PDF rejection, and Gemini embedding integration verified.
 - **Commit:** `feat(rag): add document text extraction, chunking, and Gemini embeddings`
-- **Status:** Pending
+- **Status:** Completed
 
 ---
 
