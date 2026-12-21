@@ -5,12 +5,14 @@
  * @DEPENDENCIES: lucide-react, DashboardLayout, AuthContext
  */
 
-import { LayoutDashboard, BookOpen, Sparkles, CheckSquare } from "lucide-react";
+import { Link } from "react-router-dom";
+import { LayoutDashboard, BookOpen, Sparkles, CheckSquare, ArrowRight } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import { useAuth } from "../../context/AuthContext";
 
 const INSTRUCTOR_NAVIGATION_ITEMS = [
   { label: "Dashboard", to: "/instructor/dashboard", icon: LayoutDashboard },
+  { label: "My Courses", to: "/instructor/courses", icon: BookOpen },
 ];
 
 export default function InstructorDashboardPage() {
@@ -26,10 +28,19 @@ export default function InstructorDashboardPage() {
           Welcome, {currentUser?.name}
         </h2>
         <p className="mt-1.5 max-w-2xl text-sm text-slate-600">
-          Your LearnSphere instructor workspace is authenticated and ready. Course CRUD,
-          private document uploads, Gemini RAG quiz generation, and citation review
-          workspaces connect here across Milestones 2–6.
+          Your LearnSphere instructor workspace is ready. Create courses, upload
+          secure private study materials, and manage student visibility.
         </p>
+
+        <div className="mt-5">
+          <Link
+            to="/instructor/courses"
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700"
+          >
+            Go to My Courses
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[

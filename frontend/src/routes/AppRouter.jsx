@@ -11,6 +11,8 @@ import ProtectedRoute from "../components/common/ProtectedRoute";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 import InstructorDashboardPage from "../pages/instructor/InstructorDashboardPage";
+import InstructorCoursesPage from "../pages/instructor/InstructorCoursesPage";
+import InstructorCourseDetailPage from "../pages/instructor/InstructorCourseDetailPage";
 import StudentDashboardPage from "../pages/student/StudentDashboardPage";
 
 function RootRedirect() {
@@ -45,6 +47,24 @@ export default function AppRouter() {
         element={
           <ProtectedRoute allowedRoles={["instructor"]}>
             <InstructorDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/instructor/courses"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <InstructorCoursesPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/instructor/courses/:id"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <InstructorCourseDetailPage />
           </ProtectedRoute>
         }
       />

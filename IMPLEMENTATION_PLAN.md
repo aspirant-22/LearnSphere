@@ -26,7 +26,7 @@
 - **Frontend:** Instructor Course List, Create/Edit Course modal/page, Publish/Unpublish toggle, Course Detail page with drag-and-drop Document Uploader, upload progress bar, status badges, and delete confirmation modal.
 - **Verification:** Course CRUD, ownership blocking, invalid file rejection, private upload isolation, and authenticated download tested.
 - **Commit:** `feat(courses): implement course CRUD and secure private document uploads`
-- **Status:** Pending
+- **Status:** Completed
 
 ---
 

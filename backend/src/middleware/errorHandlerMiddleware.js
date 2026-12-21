@@ -36,6 +36,13 @@ function errorHandlerMiddleware(error, _request, response, _next) {
     statusCode = 400;
     errorCode = "INVALID_IDENTIFIER";
     message = `Invalid identifier format for ${error.path}.`;
+  } else if (error.name === "MulterError") {
+    statusCode = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+    errorCode = error.code === "LIMIT_FILE_SIZE" ? "FILE_TOO_LARGE" : "UPLOAD_ERROR";
+    message =
+      error.code === "LIMIT_FILE_SIZE"
+        ? `Uploaded file exceeds the maximum allowed size of ${environmentConfig.maxUploadSizeMb} MB.`
+        : error.message || "File upload failed.";
   } else if (error.name === "ValidationError" && error.errors) {
     statusCode = 400;
     errorCode = "SCHEMA_VALIDATION_ERROR";

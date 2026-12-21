@@ -11,6 +11,8 @@ const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const { environmentConfig } = require("./config/environmentConfig");
 const authRouter = require("./routes/authRoutes");
+const courseRouter = require("./routes/courseRoutes");
+const documentRouter = require("./routes/documentRoutes");
 const {
   notFoundMiddleware,
   errorHandlerMiddleware,
@@ -61,6 +63,8 @@ app.get("/api/health", (_request, response) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/courses", courseRouter);
+app.use("/api/documents", documentRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorHandlerMiddleware);
