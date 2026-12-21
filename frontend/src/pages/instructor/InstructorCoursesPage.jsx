@@ -2,7 +2,7 @@
  * @AUTHOR: Garima Mittal
  * @FILE: InstructorCoursesPage.jsx
  * @RESPONSIBILITY: Lists instructor-owned courses with search, status filtering, create/edit modal, publish toggle, and delete confirmation.
- * @DEPENDENCIES: react, react-router-dom, lucide-react, DashboardLayout, CourseFormModal, ConfirmModal, ToastBanner, courseService, formatters
+ * @DEPENDENCIES: react, react-router-dom, lucide-react, DashboardLayout, CourseFormModal, ConfirmModal, ToastBanner, courseService, formatters, mediaAssets
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -33,6 +33,7 @@ import {
   deleteCourseById,
 } from "../../services/courseService";
 import { formatShortDate } from "../../utils/formatters";
+import { SafeImage, getCourseCoverUrl, getInitials } from "../../utils/mediaAssets";
 
 const INSTRUCTOR_NAVIGATION_ITEMS = [
   { label: "Dashboard", to: "/instructor/dashboard", icon: LayoutDashboard },
@@ -207,10 +208,10 @@ export default function InstructorCoursesPage() {
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-slate-900">
+          <h2 className="font-headline text-headline-lg text-light-on-surface">
             My Courses
           </h2>
-          <p className="mt-0.5 text-sm text-slate-600">
+          <p className="mt-0.5 font-body text-body-md text-light-on-surface-variant">
             Create courses, upload private study materials, and control student
             visibility.
           </p>
@@ -218,7 +219,7 @@ export default function InstructorCoursesPage() {
         <button
           type="button"
           onClick={handleOpenCreateModal}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-700"
+          className="inline-flex items-center justify-center gap-2 rounded-md border border-light-primary bg-light-primary px-gutter-md py-gutter-sm font-label text-label-md text-light-on-primary transition-colors duration-state-change hover:bg-brand-700"
         >
           <Plus className="h-4 w-4" />
           New Course
@@ -226,19 +227,19 @@ export default function InstructorCoursesPage() {
       </div>
 
       {/* Filters Toolbar */}
-      <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <div className="mb-6 flex flex-col gap-3 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative max-w-md flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-light-outline" />
           <input
             type="text"
             value={searchQuery}
             onChange={(changeEvent) => setSearchQuery(changeEvent.target.value)}
             placeholder="Search courses by title or category..."
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 outline-none transition-colors focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-100"
+            className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low py-2 pl-9 pr-3 font-body text-body-md text-light-on-surface outline-none transition-colors focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-1 focus:ring-light-primary"
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 rounded-md border border-light-outline-variant bg-light-surface-container p-1">
           {[
             { value: "all", label: "All" },
             { value: "published", label: "Published" },
@@ -248,10 +249,10 @@ export default function InstructorCoursesPage() {
               key={filterTab.value}
               type="button"
               onClick={() => setStatusFilter(filterTab.value)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded px-3 py-1 font-label text-label-md transition-colors duration-state-change ${
                 statusFilter === filterTab.value
-                  ? "bg-brand-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  ? "bg-light-surface-container-lowest text-light-primary shadow-card"
+                  : "text-light-on-surface-variant hover:text-light-on-surface"
               }`}
             >
               {filterTab.label}
@@ -262,28 +263,30 @@ export default function InstructorCoursesPage() {
 
       {/* Course Grid */}
       {isLoadingCourses ? (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-gutter-md md:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((skeletonKey) => (
             <div
               key={skeletonKey}
-              className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+              className="overflow-hidden rounded-lg border border-light-outline-variant bg-light-surface-container-lowest"
             >
-              <div className="h-4 w-24 rounded bg-slate-200" />
-              <div className="mt-4 h-5 w-3/4 rounded bg-slate-200" />
-              <div className="mt-2 h-4 w-full rounded bg-slate-100" />
-              <div className="mt-2 h-4 w-2/3 rounded bg-slate-100" />
+              <div className="aspect-video w-full animate-pulse bg-light-surface-container" />
+              <div className="p-gutter-md">
+                <div className="h-5 w-3/4 animate-pulse rounded bg-light-surface-container" />
+                <div className="mt-2 h-4 w-full animate-pulse rounded bg-light-surface-container-low" />
+                <div className="mt-2 h-4 w-2/3 animate-pulse rounded bg-light-surface-container-low" />
+              </div>
             </div>
           ))}
         </div>
       ) : courses.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-light-outline-variant bg-light-surface-container-lowest px-6 py-16 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-light-primary-container text-light-primary">
             <BookOpen className="h-6 w-6" />
           </div>
-          <h3 className="mt-4 text-base font-semibold text-slate-900">
+          <h3 className="mt-4 font-headline text-headline-sm text-light-on-surface">
             No courses found
           </h3>
-          <p className="mt-1 max-w-sm text-sm text-slate-500">
+          <p className="mt-1 max-w-sm font-body text-body-md text-light-on-surface-variant">
             {searchQuery || statusFilter !== "all"
               ? "Try adjusting your search or status filter."
               : "Create your first course to begin uploading study materials for AI quiz generation."}
@@ -292,7 +295,7 @@ export default function InstructorCoursesPage() {
             <button
               type="button"
               onClick={handleOpenCreateModal}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700"
+              className="mt-5 inline-flex items-center gap-2 rounded-md bg-light-primary px-gutter-md py-gutter-sm font-label text-label-md text-light-on-primary transition-colors hover:bg-brand-700"
             >
               <Plus className="h-4 w-4" />
               Create First Course
@@ -300,59 +303,76 @@ export default function InstructorCoursesPage() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-gutter-md md:grid-cols-2 xl:grid-cols-3">
           {courses.map((courseItem) => {
             const isPublished = courseItem.status === "published";
+            const coverUrl = getCourseCoverUrl(courseItem);
             return (
               <article
                 key={courseItem._id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition-shadow hover:shadow-md"
+                className="group flex flex-col justify-between overflow-hidden rounded-lg border border-light-outline-variant bg-light-surface-container-lowest transition-shadow duration-state-change hover:shadow-md"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-                      {courseItem.category}
-                    </span>
-                    <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        isPublished
-                          ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"
-                          : "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200"
-                      }`}
-                    >
-                      {isPublished ? "Published" : "Draft"}
-                    </span>
-                  </div>
-
+                  {/* 16:9 Real Photographic Course Cover */}
                   <Link
                     to={`/instructor/courses/${courseItem._id}`}
-                    className="mt-3 block text-base font-semibold tracking-tight text-slate-900 transition-colors hover:text-brand-600"
+                    className="relative block aspect-video w-full overflow-hidden bg-slate-900"
                   >
-                    {courseItem.title}
+                    <SafeImage
+                      src={coverUrl}
+                      alt={`${courseItem.title} cover`}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      fallbackText={getInitials(courseItem.title)}
+                      fallbackClassName="h-full w-full text-2xl"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/10 to-transparent" />
+                    <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
+                      <span className="inline-flex max-w-[65%] items-center truncate rounded-full border border-white/25 bg-slate-950/60 px-2.5 py-0.5 font-label text-[11px] text-white backdrop-blur-sm">
+                        {courseItem.category}
+                      </span>
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-[11px] backdrop-blur-sm ${
+                          isPublished
+                            ? "bg-emerald-500/90 text-white"
+                            : "bg-amber-400/95 text-slate-950"
+                        }`}
+                      >
+                        {isPublished ? "Published" : "Draft"}
+                      </span>
+                    </div>
                   </Link>
-                  <p className="mt-1.5 line-clamp-2 text-sm text-slate-600">
-                    {courseItem.description}
-                  </p>
 
-                  <div className="mt-4 flex items-center gap-4 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <FileText className="h-3.5 w-3.5 text-brand-500" />
-                      {courseItem.documentCount || 0} docs
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <Users className="h-3.5 w-3.5 text-violet-500" />
-                      {courseItem.enrollmentCount || 0} students
-                    </span>
-                    <span className="ml-auto text-[11px] text-slate-400">
-                      {formatShortDate(courseItem.createdAt)}
-                    </span>
+                  <div className="p-gutter-lg pb-gutter-md">
+                    <Link
+                      to={`/instructor/courses/${courseItem._id}`}
+                      className="block font-headline text-headline-sm text-light-on-surface transition-colors hover:text-light-primary"
+                    >
+                      {courseItem.title}
+                    </Link>
+                    <p className="mt-1.5 line-clamp-2 font-body text-body-md text-light-on-surface-variant">
+                      {courseItem.description}
+                    </p>
+
+                    <div className="mt-4 flex items-center gap-4 font-mono text-mono-sm text-light-on-surface-variant">
+                      <span className="inline-flex items-center gap-1.5 tabular-nums">
+                        <FileText className="h-3.5 w-3.5 text-light-primary" />
+                        {courseItem.documentCount || 0} docs
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 tabular-nums">
+                        <Users className="h-3.5 w-3.5 text-light-secondary" />
+                        {courseItem.enrollmentCount || 0} students
+                      </span>
+                      <span className="ml-auto text-[11px] text-light-outline">
+                        {formatShortDate(courseItem.createdAt)}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
+                <div className="flex items-center justify-between gap-2 border-t border-light-outline-variant bg-light-surface-container-low/60 px-gutter-lg py-gutter-sm">
                   <Link
                     to={`/instructor/courses/${courseItem._id}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 transition-colors hover:text-brand-700"
+                    className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary transition-colors hover:text-brand-700"
                   >
                     Manage Materials
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -363,7 +383,7 @@ export default function InstructorCoursesPage() {
                       type="button"
                       onClick={() => handleTogglePublish(courseItem)}
                       title={isPublished ? "Move to Draft" : "Publish Course"}
-                      className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-600"
+                      className="rounded-md p-1.5 text-light-on-surface-variant transition-colors hover:bg-light-surface-container hover:text-light-primary"
                     >
                       {isPublished ? (
                         <EyeOff className="h-4 w-4" />
@@ -375,7 +395,7 @@ export default function InstructorCoursesPage() {
                       type="button"
                       onClick={() => handleOpenEditModal(courseItem)}
                       title="Edit Course"
-                      className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                      className="rounded-md p-1.5 text-light-on-surface-variant transition-colors hover:bg-light-surface-container hover:text-light-on-surface"
                     >
                       <Edit3 className="h-4 w-4" />
                     </button>
@@ -383,7 +403,7 @@ export default function InstructorCoursesPage() {
                       type="button"
                       onClick={() => setCoursePendingDeletion(courseItem)}
                       title="Delete Course"
-                      className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                      className="rounded-md p-1.5 text-light-on-surface-variant transition-colors hover:bg-light-error-container hover:text-light-error"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

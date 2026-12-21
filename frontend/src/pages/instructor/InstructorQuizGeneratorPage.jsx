@@ -161,37 +161,37 @@ export default function InstructorQuizGeneratorPage() {
         onDismiss={() => setToastNotification(null)}
       />
 
-      <div className="mb-6 rounded-2xl border border-brand-100 bg-gradient-to-r from-brand-50 via-white to-violet-50 p-5 shadow-card">
+      <div className="mb-6 rounded-lg border border-light-primary/20 bg-light-primary-container p-gutter-lg">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-light-primary text-light-on-primary">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold tracking-tight text-slate-900">
+              <h2 className="font-headline text-headline-md text-light-on-primary-container">
                 Grounded RAG Quiz Generator
               </h2>
-              <p className="mt-0.5 text-sm text-slate-600">
+              <p className="mt-0.5 font-body text-body-md text-light-on-primary-container/85">
                 Generates draft quizzes exclusively from your uploaded course
                 chunks with XML prompt-injection guardrails and Zod citation
                 verification.
               </p>
             </div>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-light-tertiary-container px-3 py-1 font-label text-[11px] text-light-on-tertiary-container">
             <ShieldCheck className="h-3.5 w-3.5" />
             Draft-Only Safety Gate
           </span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-gutter-lg lg:grid-cols-12">
         {/* Configuration Form */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card lg:col-span-5">
-          <h3 className="text-base font-semibold text-slate-900">
+        <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg lg:col-span-5">
+          <h3 className="font-headline text-headline-sm text-light-on-surface">
             Quiz Configuration
           </h3>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 font-body text-[13px] text-light-on-surface-variant">
             Select a course with processed study materials and specify your
             assessment focus.
           </p>
@@ -369,7 +369,7 @@ export default function InstructorQuizGeneratorPage() {
             <button
               type="submit"
               disabled={isGeneratingQuiz || isLoadingCourses || courses.length === 0}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-md border border-light-primary bg-light-primary px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-primary transition-colors duration-state-change hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isGeneratingQuiz ? (
                 <>
@@ -389,19 +389,19 @@ export default function InstructorQuizGeneratorPage() {
         {/* Results / Feedback Panel */}
         <section className="lg:col-span-7">
           {isGeneratingQuiz ? (
-            <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-card">
-              <Loader2 className="h-9 w-9 animate-spin text-brand-600" />
-              <h3 className="mt-4 text-base font-semibold text-slate-900">
+            <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-8 text-center">
+              <Loader2 className="h-9 w-9 animate-spin text-light-primary" />
+              <h3 className="mt-4 font-headline text-headline-sm text-light-on-surface">
                 Running Grounded RAG Pipeline
               </h3>
-              <p className="mt-1.5 max-w-md text-sm text-slate-500">
+              <p className="mt-1.5 max-w-md font-body text-body-md text-light-on-surface-variant">
                 Embedding your topic query, retrieving course-scoped document
                 chunks, wrapping untrusted text in XML delimiters, and
                 validating Gemini JSON citations with Zod...
               </p>
             </div>
           ) : insufficientContextResult ? (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-card">
+            <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-gutter-lg">
               <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                   <AlertTriangle className="h-5 w-5" />
@@ -578,14 +578,14 @@ export default function InstructorQuizGeneratorPage() {
               </div>
             </div>
           ) : (
-            <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+            <div className="flex h-full min-h-[360px] flex-col items-center justify-center rounded-lg border border-dashed border-light-outline-variant bg-light-surface-container-lowest p-8 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-light-primary-container text-light-primary">
                 <FileQuestion className="h-6 w-6" />
               </div>
-              <h3 className="mt-4 text-base font-semibold text-slate-900">
+              <h3 className="mt-4 font-headline text-headline-sm text-light-on-surface">
                 Ready to Generate Grounded Questions
               </h3>
-              <p className="mt-1.5 max-w-md text-sm text-slate-500">
+              <p className="mt-1.5 max-w-md font-body text-body-md text-light-on-surface-variant">
                 Configure your course, topic focus, question count (3–15), and
                 difficulty on the left. LearnSphere will refuse to hallucinate
                 if your study materials do not meet the similarity threshold.

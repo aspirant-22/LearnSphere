@@ -488,7 +488,7 @@ export default function InstructorQuizReviewPage() {
       ) : (
         <div className="space-y-6">
           {/* Quiz Header & Guardrail Bar */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+          <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
               <div className="max-w-3xl">
                 <div className="flex flex-wrap items-center gap-2">
@@ -522,13 +522,14 @@ export default function InstructorQuizReviewPage() {
                   )}
                 </div>
 
-                <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
+                <h2 className="mt-3 font-headline text-headline-lg text-light-on-surface">
                   {quiz.title}
                 </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Topic focus: <span className="font-medium text-slate-800">{quiz.topic}</span>
+                <p className="mt-1 font-body text-body-md text-light-on-surface-variant">
+                  Topic focus:{" "}
+                  <span className="font-label text-light-on-surface">{quiz.topic}</span>
                   {quiz.publishedAt && (
-                    <span className="ml-3 text-xs text-slate-500">
+                    <span className="ml-3 font-mono text-mono-sm text-light-outline">
                       · Published {formatShortDate(quiz.publishedAt)}
                     </span>
                   )}
@@ -648,14 +649,14 @@ export default function InstructorQuizReviewPage() {
               return (
                 <article
                   key={questionItem._id}
-                  className={`overflow-hidden rounded-2xl border bg-white shadow-card transition-colors ${
+                  className={`overflow-hidden rounded-lg border bg-light-surface-container-lowest transition-colors ${
                     questionItem.isApproved
                       ? "border-emerald-200"
-                      : "border-slate-200"
+                      : "border-light-outline-variant"
                   }`}
                 >
                   {/* Card Top Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-6 py-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant bg-light-surface-container-low px-gutter-lg py-gutter-sm">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-bold uppercase tracking-wide text-slate-500 tabular-nums">
                         Question {questionIndex + 1}
@@ -997,21 +998,21 @@ export default function InstructorQuizReviewPage() {
                     )}
 
                     {/* Source Citation Evidence Panel */}
-                    <div className="mt-5 rounded-xl border border-indigo-200 bg-indigo-50/40">
+                    <div className="mt-5 rounded-md border border-light-primary/20 bg-light-primary-container/50">
                       <button
                         type="button"
                         onClick={() => handleToggleCitationPanel(questionItem._id)}
                         className="flex w-full items-center justify-between px-4 py-2.5 text-left"
                       >
-                        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-indigo-800">
-                          <FileText className="h-4 w-4 text-indigo-600" />
+                        <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wide text-light-on-primary-container">
+                          <FileText className="h-4 w-4 text-light-primary" />
                           Source Citation Evidence ({sourceChunks.length}{" "}
                           {sourceChunks.length === 1 ? "chunk" : "chunks"})
                         </div>
                         {isCitationCollapsed ? (
-                          <ChevronDown className="h-4 w-4 text-indigo-600" />
+                          <ChevronDown className="h-4 w-4 text-light-primary" />
                         ) : (
-                          <ChevronUp className="h-4 w-4 text-indigo-600" />
+                          <ChevronUp className="h-4 w-4 text-light-primary" />
                         )}
                       </button>
 
