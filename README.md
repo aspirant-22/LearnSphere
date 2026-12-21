@@ -67,7 +67,8 @@ Every major capability across the Instructor Portal, RAG Pipeline, Human-in-the-
 - **How it works under the hood:** Multer writes uploads to `backend/private_uploads/` (never statically mounted by Express) under sanitized UUID filenames (`crypto.randomUUID() + extension`). `privateStorageService.js` performs three-layer validation: file extension, MIME type, and leading **magic-byte signatures** (`%PDF`, `PK\x03\x04` for DOCX, and OLE `D0 CF 11 E0` for `.doc`). Downloads pass through `resolvePrivateDocumentPath()` to block path traversal (`../`, `..\\`, null bytes), verify instructor ownership or active student enrollment, and stream with `X-Content-Type-Options: nosniff` and `Cache-Control: private, no-store`. Deleting a document cascades to remove its physical file and all associated `DocumentChunk` records.
 - **Why it matters:** Stops spoofed executables/scripts disguised as `.pdf`, eliminates public bucket/URL exposure, prevents MIME-sniffing attacks, and avoids orphaned vectors in MongoDB.
 
-<img width="500" height="300" alt="Screenshot 2026-12-22 012754" src="https://github.com/user-attachments/assets/12a50023-2cf3-491f-a39b-91fa345ad2cf" /> <img width="500" height="300" alt="Screenshot 2026-12-22 012822" src="https://github.com/user-attachments/assets/1b80c7e6-3da9-4500-98a2-0e2eccbe8fad" />
+> <img width="960" height="540" alt="Screenshot 2026-12-22 012754" src="https://github.com/user-attachments/assets/12a50023-2cf3-491f-a39b-91fa345ad2cf" />
+> <img width="960" height="540" alt="Screenshot 2026-12-22 012822" src="https://github.com/user-attachments/assets/1b80c7e6-3da9-4500-98a2-0e2eccbe8fad" />
 
 
 ---
@@ -103,7 +104,8 @@ Every major capability across the Instructor Portal, RAG Pipeline, Human-in-the-
 - **How it works under the hood:** Enrollment enforces a unique compound MongoDB index `{ studentId: 1, courseId: 1 }`, mapping duplicate attempts to HTTP `409 ALREADY_ENROLLED`. When an enrolled student opens a published quiz (`GET /api/quizzes/:id`), `stripAnswerKeyForStudentView` removes `correctAnswer`, `explanation`, `sourceChunks`, and `isApproved` before the JSON ever leaves the server. During the attempt, the client displays a live **`MM:SS` countdown timer** with visual warning states and auto-submits at `00:00`. On submission, the server enforces the configured `timeLimitMinutes` window (rejecting late payloads with `QUIZ_TIME_EXPIRED`), strips any client-injected scoring fields via Zod, and grades authoritatively against MongoDB inside `calculateAndRecordQuizAttempt`.
 - **Why it matters:** Stops answer-key inspection via browser DevTools, eliminates race-condition duplicate enrollments, guarantees fair timed assessments, and prevents client-side score tampering.
 
-<img width="500" height="300" alt="Screenshot 2026-12-22 023953" src="https://github.com/user-attachments/assets/c85661cc-3cf8-4823-afb1-1b58d2c16635" /> <img width="500" height="300" alt="Screenshot 2026-12-22 023925" src="https://github.com/user-attachments/assets/281cf8a6-f6ac-4337-bf9e-0d0007f5d4bd" />
+> <img width="960" height="540" alt="Screenshot 2026-12-22 023953" src="https://github.com/user-attachments/assets/c85661cc-3cf8-4823-afb1-1b58d2c16635" />
+> <img width="960" height="540" alt="Screenshot 2026-12-22 023925" src="https://github.com/user-attachments/assets/281cf8a6-f6ac-4337-bf9e-0d0007f5d4bd" />
 
 ---
 
@@ -112,7 +114,8 @@ Every major capability across the Instructor Portal, RAG Pipeline, Human-in-the-
 - **How it works under the hood:** Aggregated backend endpoints (`GET /api/instructor/analytics` and `GET /api/student/progress`) compute live metrics from MongoDB collections. **Instructors** view KPI cards (courses, documents, quizzes, enrollments, average scores) alongside Recharts quiz performance and pass-rate visualizations. **Students** track their score progression over time, completion rates across enrolled courses, and historical graded attempts with full question-by-question explanations.
 - **Why it matters:** Surfaces actionable insights into cohort comprehension and individual learning trajectories without manual spreadsheet exports.
 
-<img width="500" height="300" alt="Screenshot 2026-12-22 024558" src="https://github.com/user-attachments/assets/213f1797-3dd0-4ce2-a9db-318c7cb308f1" /> <img width="500" height="300" alt="Screenshot 2026-12-22 013116" src="https://github.com/user-attachments/assets/5533cbd4-488a-46b8-b60a-df4cd2f3f0b8" />
+> <img width="960" height="540" alt="Screenshot 2026-12-22 024558" src="https://github.com/user-attachments/assets/213f1797-3dd0-4ce2-a9db-318c7cb308f1" />
+> <img width="960" height="540" alt="Screenshot 2026-12-22 013116" src="https://github.com/user-attachments/assets/5533cbd4-488a-46b8-b60a-df4cd2f3f0b8" />
 
 ---
 
