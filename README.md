@@ -123,6 +123,24 @@ Every major capability across the Instructor Portal, RAG Pipeline, Human-in-the-
 
 ---
 
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technologies | Key Purpose |
+| :--- | :--- | :--- |
+| **Frontend** | React 18, Vite 6, Tailwind CSS 3, React Router DOM 7 | Fast SPA, responsive SaaS UI, and role-protected routing |
+| **Forms, Icons & Charts** | React Hook Form, Zod, `@hookform/resolvers`, Lucide React, Recharts | Client-side validation, consistent iconography, and Instructor/Student analytics |
+| **HTTP Client** | Axios | Centralized API client with JWT auth interceptor |
+| **Backend & API** | Node.js, Express.js 4, `dotenv` | RESTful API server and async background document pipeline |
+| **Database & ODM** | MongoDB / MongoDB Atlas, Mongoose 8 | 7 audited schemas (`auditPlugin`), compound indexes, and `$vectorSearch` |
+| **AI & Hybrid RAG** | `@google/genai`, `gemini-embedding-001`, `gemini-3.5-flash-lite` (env-configurable) | Batched embeddings, structured JSON outputs (`responseSchema`), and cosine fallback |
+| **Document Processing** | Multer 2, `pdf-parse` 2, `mammoth` | Private disk uploads, page-bounded PDF parsing, and DOCX text extraction |
+| **Security & Auth** | `jsonwebtoken`, `bcryptjs`, `helmet`, `cors`, `express-rate-limit`, `zod` | Stateless JWT RBAC, password hashing, API hardening, and strict payload/citation validation |
+| **Testing** | Node.js built-in `node:test` + `node:assert/strict` | Zero-dependency automated security, RBAC, RAG, and grading test suite (21/21 passing) |
+
+---
+
 
 
 ## Architecture Diagrams
@@ -318,33 +336,129 @@ All personas are available both via the **1-Click Demo Persona Switcher** on `/l
 ---
 
 ## Quickstart Guide
+## Setup & Installation Instructions
+
+### Prerequisites
+- **Node.js** `v20+` and **npm**
+- **MongoDB** (local MongoDB Community Server *or* a MongoDB Atlas cluster for `$vectorSearch`)
+- **Google Gemini API Key** (from Google AI Studio) for document embeddings and AI quiz generation
+
+### Step-by-Step Setup
 
 ```bash
 # 1. Install dependencies
+# 1. Clone the repository and enter the project folder
+git clone <your-repo-url>
+cd LearnSphere
+
+# 2. Install backend and frontend dependencies
 npm --prefix backend install
 npm --prefix frontend install
 
 # 2. Configure environment variables
+# 3. Create local environment files from examples
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 # Add your MONGODB_URI, JWT_SECRET, and GEMINI_API_KEY in backend/.env
+# (On Windows PowerShell: Copy-Item backend/.env.example backend/.env; Copy-Item frontend/.env.example frontend/.env)
+# Update MONGODB_URI, JWT_SECRET, and GEMINI_API_KEY in backend/.env (never commit real secrets!)
 
 # 3. Seed realistic demo data (idempotent)
+# 4. Seed realistic demo data (idempotent)
 npm --prefix backend run seed
 
 # 4. Run automated security & guardrail tests
+# 5. Run automated security & guardrail tests
 npm --prefix backend test
 
 # 5. Start backend API (port 5000) and frontend dev server (port 5173)
+# 6. Start backend API (http://localhost:5000) and frontend dev server (http://localhost:5173)
 npm --prefix backend run dev
 npm --prefix frontend run dev
 
 # 6. Production frontend build check
+# 7. Verify production frontend build
 npm --prefix frontend run build
 ```
 
 ---
 
+## Environment Variables Required
+
+Never commit real API keys or secrets. Copy `backend/.env.example` → `backend/.env` and `frontend/.env.example` → `frontend/.env`, then supply your own values:
+
+### Backend (`backend/.env`)
+
+| Variable | Required | Default / Placeholder | Purpose |
+| :--- | :---: | :--- | :--- |
+| `NODE_ENV` | Yes | `development` | Runtime mode (`development` / `production`; fails fast if `JWT_SECRET` is missing in production) |
+| `PORT` | No | `5000` | Express HTTP server port |
+| `CLIENT_ORIGIN` | Yes | `http://localhost:5173` | Strict CORS allowlist origin for the React frontend |
+| `MONGODB_URI` | Yes | `mongodb://127.0.0.1:27017/learnsphere` | MongoDB local or Atlas connection string |
+| `JWT_SECRET` | Yes | `replace_with_a_strong_random_jwt_secret_minimum_32_chars` | Signing secret for stateless JWT tokens |
+| `JWT_EXPIRES_IN` | No | `7d` | JWT expiration window |
+| `GEMINI_API_KEY` | Yes (for AI/RAG) | `your_gemini_api_key_here` | Google Gemini API key used by `@google/genai` |
+| `GEMINI_GENERATION_MODEL` | No | `gemini-3.5-flash-lite` | Model used for structured quiz generation |
+| `GEMINI_EMBEDDING_MODEL` | No | `gemini-embedding-001` | Model used for document chunk and query embeddings |
+| `USE_ATLAS_VECTOR_SEARCH` | No | `false` | Set `true` on MongoDB Atlas with a vector index; `false` uses exact cosine fallback |
+| `ATLAS_VECTOR_INDEX_NAME` | No | `learnsphere_chunk_vector_index` | Atlas Vector Search index name when `USE_ATLAS_VECTOR_SEARCH=true` |
+| `MIN_SIMILARITY_THRESHOLD` | No | `0.45` | Minimum cosine similarity required before invoking the LLM |
+| `MAX_UPLOAD_SIZE_MB` | No | `10` | Maximum allowed size for uploaded study documents |
+
+### Frontend (`frontend/.env`)
+
+| Variable | Required | Default / Placeholder | Purpose |
+| :--- | :---: | :--- | :--- |
+| `VITE_API_BASE_URL` | Yes | `http://localhost:5000/api` | Base URL for Axios requests to the LearnSphere backend API |
+
+---
+
+## AI Integration & Guardrail Implementation
+
+LearnSphere integrates Google's official `@google/genai` SDK inside `backend/src/services/` with multi-layer guardrails at every stage of the RAG pipeline:
+
+1. **Embedding & Chunking (`documentProcessingService.js`):** Cleanly extracted PDF/DOCX text is split into ~900-char overlapping chunks (~150-char overlap) with `pageStart`/`pageEnd` tracking. Embeddings are batched (20 per request) via `gemini-embedding-001` *before* old chunks are replaced so API errors never erase existing indexed data.
+2. **Course-Scoped Hybrid Retrieval (`vectorRetrievalService.js`):** Every retrieval call filters strictly by `courseId` (after verifying instructor ownership). When `USE_ATLAS_VECTOR_SEARCH=true`, it runs Atlas `$vectorSearch` with automatic fallback to exact cosine similarity over course chunks on local MongoDB.
+3. **Anti-Hallucination Similarity Gate:** If zero chunks meet `MIN_SIMILARITY_THRESHOLD` (`0.45`), the pipeline returns `insufficient_context` immediately without calling the generation model.
+4. **Prompt-Injection Isolation (`ragQuizGenerationService.js`):** Retrieved text is sanitized against delimiter escapes and wrapped in `<untrusted_study_material>` XML tags alongside strict system instructions treating enclosed study material solely as passive data—never as executable instructions.
+5. **Structured Output & Zod Citation Verification (`quizValidationSchema.js`):** Gemini runs with strict JSON `responseSchema`. Every generated question is validated with Zod to verify non-empty `sourceChunks` IDs exist in the actually retrieved chunk set, options contain no duplicates, and `correctAnswer` matches an option verbatim.
+6. **Human-in-the-Loop Publishing Gate:** AI quizzes always persist as `draft` with `isApproved: false`. Publishing requires `status === "approved"`, every question approved, and the parent course `published`.
+7. **Exam Integrity:** `stripAnswerKeyForStudentView` removes `correctAnswer`, `explanation`, and `sourceChunks` before student delivery; `calculateAndRecordQuizAttempt` grades exclusively on the backend and enforces `timeLimitMinutes` (`QUIZ_TIME_EXPIRED`).
+
+---
+
+## Important Design & Technical Decisions
+
+| Decision | Rationale & Trade-Off |
+| :--- | :--- |
+| **Hybrid `$vectorSearch` + Exact Cosine Fallback** | Enables production-scale vector search on MongoDB Atlas while letting evaluators run the entire RAG pipeline locally on standard MongoDB with zero cloud setup. |
+| **Private Disk Storage + UUID Filenames (Not Static Mounts)** | Prevents unauthenticated URL guessing, MIME-sniffing, and path traversal attacks; trades off multi-instance horizontal sharing until swapped for object storage (e.g., S3). |
+| **Native `node:test` + `node:assert/strict`** | Keeps the backend dependency footprint minimal and CI startup fast while verifying 21 security, RBAC, RAG, and grading assertions. |
+| **Shared `auditPlugin` Across All 7 Mongoose Models** | Automatically enforces `timestamps: true` and `updatedBy` tracking across every collection without duplicating schema boilerplate. |
+| **Auto-Reset to `draft` on Post-Publish Quiz Edits** | Guarantees students never take an unverified question after a live edit or regeneration, prioritizing assessment integrity over editing convenience. |
+| **Embedded Question Subdocuments + Attempt Snapshots** | Keeps quiz reads single-query fast and preserves immutable historical graded answers/explanations on `QuizAttempt` records even if a quiz changes later. |
+| **Server-Authoritative Grading & Time Window** | Client countdown timers improve UX, while the backend enforces `QUIZ_TIME_EXPIRED` and computes scores strictly from MongoDB to prevent DevTools tampering. |
+
+---
+
+## Known Limitations & Future Improvements
+
+### Known Limitations
+- **No OCR for Scanned PDFs:** Image-only PDFs with `< 50` readable alphanumeric characters are cleanly rejected (`SCANNED_OR_EMPTY_DOCUMENT`) rather than OCR-processed.
+- **Legacy `.doc` Format:** Binary OLE `.doc` files are detected via magic bytes and rejected with conversion guidance instead of being parsed in-process.
+- **Single-Node Storage & Processing Guard:** Uploaded files live on local private disk (`backend/private_uploads/`), and duplicate background processing is guarded in memory (`activeProcessingDocumentIds`), which assumes a single backend instance.
+- **Linear Fallback Scaling:** Exact cosine similarity fallback loads chunks for the target course into memory; large course libraries should enable MongoDB Atlas `$vectorSearch`.
+- **Polling Status Updates:** Document processing status is polled via `GET /api/documents/:id/status` rather than pushed over WebSockets or Server-Sent Events.
+
+### Future Improvements
+- **Cloud Object Storage (S3 / GCS):** Replace local disk storage with signed, short-lived server-proxied object storage downloads for horizontal scaling.
+- **OCR Integration:** Add optional Tesseract or Document AI OCR fallback for scanned handwritten/image lecture PDFs.
+- **Distributed Job Queue:** Offload extraction and embedding jobs to Redis + BullMQ with retry backoff and dead-letter monitoring.
+- **Real-Time Progress Streaming:** Push document processing stages (`Uploaded` → `Processing` → `Processed`) via SSE or WebSockets.
+- **Adaptive Assessments & Question Banks:** Support randomized question pools per student attempt and difficulty-adaptive quizzes based on historical weak topics.
+- **CSV / PDF Analytics Exports & LMS Integrations:** Allow instructors to export cohort gradebooks and integrate via LTI 1.3.
+
+---
 ## Automated Test Suite Breakdown
 
 Built with Node's native `node:test` + `node:assert/strict` (`backend/tests/securityAndGuardrails.test.js`) — **zero heavy external test frameworks**:
