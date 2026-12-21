@@ -9,6 +9,17 @@ const { z } = require("zod");
 
 const OBJECT_ID_REGEX = /^[0-9a-fA-F]{24}$/;
 
+const timeLimitMinutesSchema = z
+  .union([
+    z.coerce
+      .number()
+      .int("Time limit must be a whole number of minutes.")
+      .min(1, "Time limit must be at least 1 minute.")
+      .max(180, "Time limit cannot exceed 180 minutes."),
+    z.null(),
+  ])
+  .optional();
+
 const generateQuizRequestSchema = z.object({
   courseId: z
     .string({ required_error: "courseId is required." })
@@ -39,6 +50,9 @@ const generateQuizRequestSchema = z.object({
     .min(1, "Marks per question must be at least 1.")
     .max(20, "Marks per question cannot exceed 20.")
     .default(2),
+  timeLimitMinutes: timeLimitMinutesSchema.transform((value) =>
+    value === undefined ? 15 : value
+  ),
 });
 
 const regenerateQuestionRequestSchema = z.object({
@@ -255,6 +269,24 @@ const updateQuizQuestionSchema = z
     }
   });
 
+const updateQuizMetadataSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(3, "Quiz title must be at least 3 characters.")
+      .max(160, "Quiz title cannot exceed 160 characters.")
+      .optional(),
+    timeLimitMinutes: timeLimitMinutesSchema,
+  })
+  .refine(
+    (payload) =>
+      payload.title !== undefined || payload.timeLimitMinutes !== undefined,
+    {
+      message: "Provide at least one quiz field (title or timeLimitMinutes) to update.",
+    }
+  );
+
 const approveQuizSchema = z.object({
   approveAll: z.boolean().optional().default(true),
 });
@@ -263,6 +295,7 @@ module.exports = {
   generateQuizRequestSchema,
   regenerateQuestionRequestSchema,
   listQuizzesQuerySchema,
+  updateQuizMetadataSchema,
   updateQuizQuestionSchema,
   approveQuizSchema,
   buildGeneratedQuestionSchema,

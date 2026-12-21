@@ -32,3 +32,21 @@ export function formatShortDate(isoDateString) {
     year: "numeric",
   });
 }
+
+export function formatDurationMMSS(totalSeconds) {
+  const safeSeconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const minutes = Math.floor(safeSeconds / 60);
+  const seconds = safeSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+export function formatTimeLimitLabel(timeLimitMinutes) {
+  if (timeLimitMinutes === null || timeLimitMinutes === undefined) {
+    return "Untimed";
+  }
+  const numericMinutes = Number(timeLimitMinutes);
+  if (!Number.isFinite(numericMinutes) || numericMinutes <= 0) {
+    return "Untimed";
+  }
+  return `${numericMinutes} ${numericMinutes === 1 ? "min" : "mins"}`;
+}

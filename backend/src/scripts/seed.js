@@ -237,6 +237,7 @@ async function upsertQuiz({
   difficulty,
   questionType,
   marksPerQuestion,
+  timeLimitMinutes = 15,
   status,
   publishedAt,
   questions,
@@ -247,6 +248,7 @@ async function upsertQuiz({
     existingQuiz.difficulty = difficulty;
     existingQuiz.questionType = questionType;
     existingQuiz.marksPerQuestion = marksPerQuestion;
+    existingQuiz.timeLimitMinutes = timeLimitMinutes;
     existingQuiz.status = status;
     existingQuiz.publishedAt = publishedAt;
     existingQuiz.questions = questions;
@@ -263,6 +265,7 @@ async function upsertQuiz({
     difficulty,
     questionType,
     marksPerQuestion,
+    timeLimitMinutes,
     status,
     publishedAt,
     questions,
@@ -477,6 +480,7 @@ async function runSeed() {
       difficulty: "medium",
       questionType: "mixed",
       marksPerQuestion: 2,
+      timeLimitMinutes: 10,
       status: "published",
       publishedAt: daysAgo(10, 14),
       questions: [
@@ -558,6 +562,7 @@ async function runSeed() {
       difficulty: "hard",
       questionType: "mcq",
       marksPerQuestion: 2,
+      timeLimitMinutes: 15,
       status: "draft",
       publishedAt: null,
       questions: [
@@ -609,6 +614,7 @@ async function runSeed() {
       difficulty: "medium",
       questionType: "mixed",
       marksPerQuestion: 2,
+      timeLimitMinutes: 15,
       status: "published",
       publishedAt: daysAgo(8, 11),
       questions: [

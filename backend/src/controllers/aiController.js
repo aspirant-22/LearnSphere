@@ -69,6 +69,7 @@ const generateQuiz = wrapAsyncController(async (request, response) => {
     difficulty,
     questionType,
     marksPerQuestion,
+    timeLimitMinutes,
   } = validatedInput;
 
   const courseDocument = await Course.findById(courseId);
@@ -133,6 +134,7 @@ const generateQuiz = wrapAsyncController(async (request, response) => {
     difficulty,
     questionType,
     marksPerQuestion,
+    timeLimitMinutes: timeLimitMinutes === undefined ? 15 : timeLimitMinutes,
     status: "draft",
     questions: generationResult.questions.map((questionItem) => ({
       ...questionItem,

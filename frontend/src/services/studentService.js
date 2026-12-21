@@ -32,9 +32,15 @@ export async function fetchStudentQuizForAttempt(quizId) {
   return response.data.quiz;
 }
 
-export async function submitStudentQuizAttempt(quizId, answersPayload) {
+export async function submitStudentQuizAttempt(
+  quizId,
+  answersPayload,
+  { timeTakenSeconds = 0, isAutoSubmitted = false } = {}
+) {
   const response = await apiClient.post(`/quizzes/${quizId}/attempts`, {
     answers: answersPayload,
+    timeTakenSeconds,
+    isAutoSubmitted,
   });
   return response.data;
 }

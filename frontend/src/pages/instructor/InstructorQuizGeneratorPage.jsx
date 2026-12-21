@@ -44,6 +44,7 @@ export default function InstructorQuizGeneratorPage() {
   const [difficulty, setDifficulty] = useState("medium");
   const [questionType, setQuestionType] = useState("mcq");
   const [marksPerQuestion, setMarksPerQuestion] = useState(2);
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState("15");
 
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState(false);
   const [insufficientContextResult, setInsufficientContextResult] = useState(null);
@@ -116,6 +117,8 @@ export default function InstructorQuizGeneratorPage() {
         difficulty,
         questionType,
         marksPerQuestion: Number(marksPerQuestion),
+        timeLimitMinutes:
+          timeLimitMinutes === "none" ? null : Number(timeLimitMinutes),
       };
       if (quizTitle.trim().length >= 3) {
         payload.title = quizTitle.trim();
@@ -351,6 +354,38 @@ export default function InstructorQuizGeneratorPage() {
                   <option value="mixed">Mixed</option>
                 </select>
               </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="timeLimitMinutes"
+                className="flex items-center justify-between text-sm font-medium text-slate-700"
+              >
+                <span>Time Limit (Minutes)</span>
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600">
+                  {timeLimitMinutes === "none"
+                    ? "Untimed"
+                    : `${timeLimitMinutes} mins`}
+                </span>
+              </label>
+              <select
+                id="timeLimitMinutes"
+                value={timeLimitMinutes}
+                onChange={(event) => setTimeLimitMinutes(event.target.value)}
+                disabled={isGeneratingQuiz}
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              >
+                <option value="5">5 minutes</option>
+                <option value="10">10 minutes</option>
+                <option value="15">15 minutes (Recommended)</option>
+                <option value="30">30 minutes</option>
+                <option value="60">60 minutes</option>
+                <option value="none">No Limit (Untimed)</option>
+              </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Students will see a live countdown timer and auto-submit when
+                time expires.
+              </p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">

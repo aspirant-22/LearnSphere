@@ -113,6 +113,16 @@ const quizSchema = new mongoose.Schema({
     min: [1, "Marks per question must be at least 1."],
     default: 2,
   },
+  timeLimitMinutes: {
+    type: Number,
+    default: 15,
+    min: [1, "Time limit must be at least 1 minute."],
+    max: [180, "Time limit cannot exceed 180 minutes."],
+    validate: {
+      validator: (value) => value === null || (Number.isFinite(value) && value >= 1 && value <= 180),
+      message: "timeLimitMinutes must be between 1 and 180, or null for an untimed quiz.",
+    },
+  },
   status: {
     type: String,
     enum: ["draft", "approved", "published"],

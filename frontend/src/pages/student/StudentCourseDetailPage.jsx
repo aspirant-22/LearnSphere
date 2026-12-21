@@ -18,13 +18,19 @@ import {
   Loader2,
   UserCheck,
   History,
+  Clock,
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import ToastBanner from "../../components/common/ToastBanner";
 import { fetchStudentCourseDetail } from "../../services/studentService";
 import { downloadPrivateDocument } from "../../services/courseService";
 import { STUDENT_NAVIGATION_ITEMS } from "../../utils/studentNavigation";
-import { formatFileSize, formatShortDate } from "../../utils/formatters";
+import {
+  formatFileSize,
+  formatShortDate,
+  formatDurationMMSS,
+  formatTimeLimitLabel,
+} from "../../utils/formatters";
 
 export default function StudentCourseDetailPage() {
   const { id: courseId } = useParams();
@@ -285,9 +291,13 @@ export default function StudentCourseDetailPage() {
                           </div>
 
                           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600">
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-600">
                               <span className="rounded bg-slate-100 px-2 py-0.5 capitalize">
                                 {quizItem.difficulty}
+                              </span>
+                              <span className="inline-flex items-center gap-1 rounded bg-light-primary-container px-2 py-0.5 font-mono font-semibold text-light-on-primary-container">
+                                <Clock className="h-3 w-3" />
+                                {formatTimeLimitLabel(quizItem.timeLimitMinutes)}
                               </span>
                               <span>{quizItem.questionCount} questions</span>
                               <span>•</span>
@@ -344,6 +354,7 @@ export default function StudentCourseDetailPage() {
                       <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <th className="py-2.5 pr-4">Quiz</th>
                         <th className="py-2.5 pr-4">Submitted</th>
+                        <th className="py-2.5 pr-4">Time Taken</th>
                         <th className="py-2.5 pr-4">Marks</th>
                         <th className="py-2.5 pr-4">Score</th>
                         <th className="py-2.5 text-right">Action</th>
@@ -353,10 +364,22 @@ export default function StudentCourseDetailPage() {
                       {attempts.map((attemptItem) => (
                         <tr key={attemptItem._id}>
                           <td className="py-3 pr-4 font-medium text-slate-900">
-                            {attemptItem.quizTitle}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span>{attemptItem.quizTitle}</span>
+                              {attemptItem.isAutoSubmitted && (
+                                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                                  Auto-submitted
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-3 pr-4 text-xs text-slate-500">
                             {formatShortDate(attemptItem.submittedAt)}
+                          </td>
+                          <td className="py-3 pr-4 font-mono text-xs text-slate-600 tabular-nums">
+                            {attemptItem.timeTakenSeconds > 0
+                              ? formatDurationMMSS(attemptItem.timeTakenSeconds)
+                              : "—"}
                           </td>
                           <td className="py-3 pr-4 tabular-nums text-slate-700">
                             {attemptItem.marksObtained} / {attemptItem.totalMarks}

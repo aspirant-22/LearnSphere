@@ -5,7 +5,7 @@
  * @DEPENDENCIES: react, react-router-dom, lucide-react, DashboardLayout, ConfirmModal, ToastBanner, studentService, studentNavigation, formatters
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -17,6 +17,8 @@ import {
   RotateCcw,
   Loader2,
   ShieldCheck,
+  Clock,
+  AlertTriangle,
 } from "lucide-react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import ConfirmModal from "../../components/common/ConfirmModal";
@@ -27,7 +29,11 @@ import {
   fetchStudentAttemptById,
 } from "../../services/studentService";
 import { STUDENT_NAVIGATION_ITEMS } from "../../utils/studentNavigation";
-import { formatShortDate } from "../../utils/formatters";
+import {
+  formatShortDate,
+  formatDurationMMSS,
+  formatTimeLimitLabel,
+} from "../../utils/formatters";
 
 function getPerformanceSummary(percentage) {
   if (percentage >= 85) {
@@ -65,6 +71,22 @@ export default function StudentQuizAttemptPage({ mode = "attempt" }) {
   const [errorMessage, setErrorMessage] = useState("");
   const [toastState, setToastState] = useState(null);
 
+  const [totalDurationSeconds, setTotalDurationSeconds] = useState(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const hasAutoSubmittedRef = useRef(false);
+  const attemptStartedAtRef = useRef(null);
+  const selectedAnswersRef = useRef({});
+  const isSubmittingRef = useRef(false);
+
+  useEffect(() => {
+    selectedAnswersRef.current = selectedAnswersMap;
+  }, [selectedAnswersMap]);
+
+  useEffect(() => {
+    isSubmittingRef.current = isSubmitting;
+  }, [isSubmitting]);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -85,6 +107,22 @@ export default function StudentQuizAttemptPage({ mode = "attempt" }) {
             setGradedAttempt(null);
             setSelectedAnswersMap({});
             setActiveQuestionIndex(0);
+            hasAutoSubmittedRef.current = false;
+            attemptStartedAtRef.current = Date.now();
+            setElapsedSeconds(0);
+
+            if (
+              fetchedQuiz.timeLimitMinutes !== null &&
+              fetchedQuiz.timeLimitMinutes !== undefined &&
+              Number(fetchedQuiz.timeLimitMinutes) > 0
+            ) {
+              const durationInSeconds = Number(fetchedQuiz.timeLimitMinutes) * 60;
+              setTotalDurationSeconds(durationInSeconds);
+              setRemainingSeconds(durationInSeconds);
+            } else {
+              setTotalDurationSeconds(null);
+              setRemainingSeconds(null);
+            }
           }
         }
       } catch (fetchError) {
@@ -125,38 +163,116 @@ export default function StudentQuizAttemptPage({ mode = "attempt" }) {
     }));
   };
 
-  const handleConfirmSubmit = async () => {
-    if (!quizData) return;
+  const performAttemptSubmission = useCallback(
+    async ({ autoSubmitted = false } = {}) => {
+      if (!quizData || isSubmittingRef.current) return;
 
-    const answersPayload = questionList.map((questionItem) => ({
-      questionId: questionItem._id,
-      selectedAnswer: selectedAnswersMap[questionItem._id] || "",
-    }));
+      const latestAnswersMap = selectedAnswersRef.current || {};
+      const answersPayload = questionList.map((questionItem) => ({
+        questionId: questionItem._id,
+        selectedAnswer: latestAnswersMap[questionItem._id] || "",
+      }));
 
-    try {
-      setIsSubmitting(true);
-      const responseData = await submitStudentQuizAttempt(
-        quizData._id,
-        answersPayload
-      );
-      setIsSubmitModalOpen(false);
-      setGradedAttempt(responseData.attempt);
-      setToastState({
-        type: "success",
-        message: "Quiz submitted and graded securely on the backend.",
-      });
-    } catch (submitError) {
-      setIsSubmitModalOpen(false);
-      setToastState({
-        type: "error",
-        message:
-          submitError?.response?.data?.message ||
-          "Could not submit your quiz attempt. Please try again.",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+      const rawElapsedSeconds = attemptStartedAtRef.current
+        ? Math.max(0, Math.round((Date.now() - attemptStartedAtRef.current) / 1000))
+        : elapsedSeconds;
+
+      const computedTimeTakenSeconds =
+        autoSubmitted && totalDurationSeconds
+          ? totalDurationSeconds
+          : totalDurationSeconds
+          ? Math.min(rawElapsedSeconds, totalDurationSeconds)
+          : rawElapsedSeconds;
+
+      try {
+        setIsSubmitting(true);
+        isSubmittingRef.current = true;
+        setIsSubmitModalOpen(false);
+        const responseData = await submitStudentQuizAttempt(
+          quizData._id,
+          answersPayload,
+          {
+            timeTakenSeconds: computedTimeTakenSeconds,
+            isAutoSubmitted: autoSubmitted,
+          }
+        );
+        setGradedAttempt(responseData.attempt);
+        setToastState({
+          type: autoSubmitted ? "warning" : "success",
+          message: autoSubmitted
+            ? "Time expired — your quiz was automatically submitted."
+            : "Quiz submitted and graded securely on the backend.",
+        });
+      } catch (submitError) {
+        setIsSubmitModalOpen(false);
+        setToastState({
+          type: "error",
+          message:
+            submitError?.response?.data?.message ||
+            "Could not submit your quiz attempt. Please try again.",
+        });
+      } finally {
+        setIsSubmitting(false);
+        isSubmittingRef.current = false;
+      }
+    },
+    [quizData, questionList, elapsedSeconds, totalDurationSeconds]
+  );
+
+  const handleConfirmSubmit = () => {
+    performAttemptSubmission({ autoSubmitted: false });
   };
+
+  // Drive live 1-second countdown (or elapsed clock for untimed quizzes) during active attempts.
+  const isActiveAttempt = Boolean(quizData && !gradedAttempt && !isLoading && !errorMessage);
+
+  useEffect(() => {
+    if (!isActiveAttempt) {
+      return undefined;
+    }
+
+    const intervalId = window.setInterval(() => {
+      const nextElapsed = attemptStartedAtRef.current
+        ? Math.max(0, Math.floor((Date.now() - attemptStartedAtRef.current) / 1000))
+        : 0;
+      setElapsedSeconds(nextElapsed);
+
+      if (totalDurationSeconds !== null) {
+        const nextRemaining = Math.max(0, totalDurationSeconds - nextElapsed);
+        setRemainingSeconds(nextRemaining);
+
+        if (nextRemaining <= 0 && !hasAutoSubmittedRef.current) {
+          hasAutoSubmittedRef.current = true;
+          window.clearInterval(intervalId);
+          performAttemptSubmission({ autoSubmitted: true });
+        }
+      }
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [isActiveAttempt, totalDurationSeconds, performAttemptSubmission]);
+
+  // Warn students before closing or refreshing the tab mid-attempt on a timed assessment.
+  useEffect(() => {
+    if (!isActiveAttempt || totalDurationSeconds === null) {
+      return undefined;
+    }
+
+    const handleBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue =
+        "Your timed quiz is still in progress. Leaving this page may affect your attempt.";
+      return event.returnValue;
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isActiveAttempt, totalDurationSeconds]);
+
+  const isTimedQuiz = totalDurationSeconds !== null && remainingSeconds !== null;
+  const isTimerWarning =
+    isTimedQuiz &&
+    (remainingSeconds <= totalDurationSeconds * 0.2 || remainingSeconds < 60);
 
   const pageTitle = gradedAttempt
     ? `Results: ${gradedAttempt.quizTitle || "Quiz Review"}`
@@ -168,7 +284,7 @@ export default function StudentQuizAttemptPage({ mode = "attempt" }) {
   return (
     <DashboardLayout navigationItems={STUDENT_NAVIGATION_ITEMS} pageTitle={pageTitle}>
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-outline-variant/80 bg-light-surface-container-lowest/95 px-3 py-2.5 backdrop-blur">
           <Link
             to={backCourseId ? `/student/courses/${backCourseId}` : "/student/dashboard"}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
@@ -178,10 +294,39 @@ export default function StudentQuizAttemptPage({ mode = "attempt" }) {
           </Link>
 
           {!gradedAttempt && quizData && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Backend-graded (answer key isolated)
-            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {isTimedQuiz ? (
+                <div
+                  role="timer"
+                  aria-live="polite"
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-sm font-bold tabular-nums transition-colors ${
+                    isTimerWarning
+                      ? "animate-pulse border-rose-300 bg-rose-50 text-rose-700 ring-2 ring-rose-200/70"
+                      : "border-light-primary/25 bg-light-primary-container text-light-on-primary-container"
+                  }`}
+                >
+                  {isTimerWarning ? (
+                    <AlertTriangle className="h-4 w-4 text-rose-600" />
+                  ) : (
+                    <Clock className="h-4 w-4 text-light-primary" />
+                  )}
+                  <span>{formatDurationMMSS(remainingSeconds)}</span>
+                  <span className="font-sans text-[11px] font-medium opacity-75">
+                    {isTimerWarning ? "Hurry" : "remaining"}
+                  </span>
+                </div>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-mono text-xs font-semibold text-slate-600 tabular-nums">
+                  <Clock className="h-3.5 w-3.5 text-slate-400" />
+                  {formatTimeLimitLabel(null)} · {formatDurationMMSS(elapsedSeconds)}
+                </span>
+              )}
+
+              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 sm:inline-flex">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Backend-graded
+              </span>
+            </div>
           )}
         </div>
 
@@ -213,6 +358,18 @@ export default function StudentQuizAttemptPage({ mode = "attempt" }) {
 
               return (
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+                  {gradedAttempt.isAutoSubmitted && (
+                    <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                      <p className="font-medium">
+                        Time expired — your quiz was automatically submitted
+                        {gradedAttempt.timeTakenSeconds > 0
+                          ? ` (${formatDurationMMSS(gradedAttempt.timeTakenSeconds)} taken).`
+                          : "."}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
                     <div>
                       <span
@@ -235,7 +392,7 @@ export default function StudentQuizAttemptPage({ mode = "attempt" }) {
                       </p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-4">
+                    <div className="flex shrink-0 flex-wrap items-center gap-3">
                       <div className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-center">
                         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                           Score
@@ -255,6 +412,19 @@ export default function StudentQuizAttemptPage({ mode = "attempt" }) {
                           {correctAnswersCount}/{totalAnswersCount}
                         </p>
                         <p className="mt-0.5 text-xs text-slate-500">correct</p>
+                      </div>
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-center">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          Time Taken
+                        </p>
+                        <p className="mt-1 font-mono text-3xl font-bold text-light-primary tabular-nums">
+                          {gradedAttempt.timeTakenSeconds > 0
+                            ? formatDurationMMSS(gradedAttempt.timeTakenSeconds)
+                            : "—"}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {gradedAttempt.isAutoSubmitted ? "auto-submitted" : "mm:ss"}
+                        </p>
                       </div>
                     </div>
                   </div>

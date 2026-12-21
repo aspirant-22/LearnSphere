@@ -22,6 +22,11 @@ export async function fetchQuizById(quizId) {
   return response.data;
 }
 
+export async function updateQuizMetadata(quizId, updatePayload) {
+  const response = await apiClient.put(`/quizzes/${quizId}`, updatePayload);
+  return response.data;
+}
+
 export async function updateQuizQuestion(quizId, questionId, updatePayload) {
   const response = await apiClient.put(
     `/quizzes/${quizId}/questions/${questionId}`,

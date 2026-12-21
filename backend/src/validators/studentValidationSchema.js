@@ -24,12 +24,29 @@ const submittedAnswerItemSchema = z.object({
     .max(500, "Selected answer text is too long."),
 });
 
-const submitQuizAttemptSchema = z.object({
-  answers: z
-    .array(submittedAnswerItemSchema)
-    .min(1, "Please answer at least one question before submitting.")
-    .max(100, "Too many answers in a single quiz submission."),
-});
+const submitQuizAttemptSchema = z
+  .object({
+    answers: z
+      .array(submittedAnswerItemSchema)
+      .max(100, "Too many answers in a single quiz submission."),
+    timeTakenSeconds: z.coerce
+      .number()
+      .min(0, "Time taken cannot be negative.")
+      .max(86400, "Time taken value is out of bounds.")
+      .optional()
+      .default(0),
+    isAutoSubmitted: z.boolean().optional().default(false),
+  })
+  .superRefine((payload, refinementContext) => {
+    // Allow empty answers only when the timer auto-submits an expired assessment.
+    if (!payload.isAutoSubmitted && payload.answers.length < 1) {
+      refinementContext.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["answers"],
+        message: "Please answer at least one question before submitting.",
+      });
+    }
+  });
 
 module.exports = {
   catalogQuerySchema,

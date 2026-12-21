@@ -11,6 +11,7 @@ const { authorizeRole } = require("../middleware/roleAuthorizationMiddleware");
 const {
   listInstructorQuizzes,
   getQuizById,
+  updateQuizMetadata,
   updateQuizQuestion,
   deleteQuizQuestion,
   approveQuiz,
@@ -38,6 +39,7 @@ quizRouter.post("/:id/attempts", authorizeRole("student"), submitQuizAttempt);
 
 // Instructor-only quiz management and HITL publishing workflow.
 quizRouter.get("/", authorizeRole("instructor"), listInstructorQuizzes);
+quizRouter.put("/:id", authorizeRole("instructor"), updateQuizMetadata);
 quizRouter.put("/:id/questions/:questionId", authorizeRole("instructor"), updateQuizQuestion);
 quizRouter.delete("/:id/questions/:questionId", authorizeRole("instructor"), deleteQuizQuestion);
 quizRouter.post("/:id/approve", authorizeRole("instructor"), approveQuiz);

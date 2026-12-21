@@ -93,6 +93,15 @@ const quizAttemptSchema = new mongoose.Schema({
     min: [0, "percentage cannot be negative."],
     max: [100, "percentage cannot exceed 100."],
   },
+  timeTakenSeconds: {
+    type: Number,
+    default: 0,
+    min: [0, "timeTakenSeconds cannot be negative."],
+  },
+  isAutoSubmitted: {
+    type: Boolean,
+    default: false,
+  },
   submittedAt: {
     type: Date,
     default: Date.now,

@@ -33,13 +33,14 @@ import ConfirmModal from "../../components/common/ConfirmModal";
 import ToastBanner from "../../components/common/ToastBanner";
 import {
   fetchQuizById,
+  updateQuizMetadata,
   updateQuizQuestion,
   deleteQuizQuestion,
   approveQuizById,
   publishQuizById,
 } from "../../services/quizService";
 import { regenerateQuizQuestion } from "../../services/aiService";
-import { formatShortDate } from "../../utils/formatters";
+import { formatShortDate, formatTimeLimitLabel } from "../../utils/formatters";
 
 const INSTRUCTOR_NAVIGATION_ITEMS = [
   { label: "Dashboard", to: "/instructor/dashboard", icon: LayoutDashboard },
@@ -91,6 +92,7 @@ export default function InstructorQuizReviewPage() {
 
   const [isApprovingQuiz, setIsApprovingQuiz] = useState(false);
   const [isPublishingQuiz, setIsPublishingQuiz] = useState(false);
+  const [isUpdatingTimeLimit, setIsUpdatingTimeLimit] = useState(false);
 
   const [togglingApprovalIds, setTogglingApprovalIds] = useState({});
   const [regeneratingQuestionIds, setRegeneratingQuestionIds] = useState({});
@@ -448,6 +450,34 @@ export default function InstructorQuizReviewPage() {
     }
   };
 
+  const handleTimeLimitChange = async (event) => {
+    const rawValue = event.target.value;
+    const nextTimeLimitMinutes = rawValue === "none" ? null : Number(rawValue);
+    setIsUpdatingTimeLimit(true);
+    try {
+      const responsePayload = await updateQuizMetadata(quiz._id, {
+        timeLimitMinutes: nextTimeLimitMinutes,
+      });
+      applyQuizPayload(responsePayload);
+      setToastNotification({
+        type: "success",
+        message:
+          nextTimeLimitMinutes === null
+            ? "Quiz timer disabled (Untimed)."
+            : `Quiz time limit updated to ${formatTimeLimitLabel(nextTimeLimitMinutes)}.`,
+      });
+    } catch (requestError) {
+      setToastNotification({
+        type: "error",
+        message:
+          requestError?.response?.data?.message ||
+          "Failed to update quiz time limit.",
+      });
+    } finally {
+      setIsUpdatingTimeLimit(false);
+    }
+  };
+
   return (
     <DashboardLayout
       navigationItems={INSTRUCTOR_NAVIGATION_ITEMS}
@@ -509,6 +539,37 @@ export default function InstructorQuizReviewPage() {
                   <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600 tabular-nums">
                     {quiz.totalMarks} Total Marks
                   </span>
+                  <label className="inline-flex items-center gap-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low px-2.5 py-0.5 text-xs font-medium text-light-on-surface">
+                    <Clock className="h-3.5 w-3.5 text-light-primary" />
+                    <span className="sr-only">Time limit</span>
+                    <select
+                      aria-label="Quiz time limit"
+                      value={
+                        quiz.timeLimitMinutes === null ||
+                        quiz.timeLimitMinutes === undefined
+                          ? "none"
+                          : String(quiz.timeLimitMinutes)
+                      }
+                      disabled={isUpdatingTimeLimit}
+                      onChange={handleTimeLimitChange}
+                      className="cursor-pointer bg-transparent font-mono text-xs font-semibold text-light-on-surface focus:outline-none disabled:opacity-60"
+                    >
+                      <option value="5">5 mins</option>
+                      <option value="10">10 mins</option>
+                      <option value="15">15 mins</option>
+                      <option value="30">30 mins</option>
+                      <option value="60">60 mins</option>
+                      {quiz.timeLimitMinutes !== null &&
+                        ![5, 10, 15, 30, 60].includes(
+                          Number(quiz.timeLimitMinutes)
+                        ) && (
+                          <option value={String(quiz.timeLimitMinutes)}>
+                            {formatTimeLimitLabel(quiz.timeLimitMinutes)}
+                          </option>
+                        )}
+                      <option value="none">No Limit</option>
+                    </select>
+                  </label>
                   {parentCourse && (
                     <span
                       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${

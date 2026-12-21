@@ -654,6 +654,87 @@ describe("7. Backend-Only Grading & Duplicate Enrollment", () => {
     assert.equal(error.statusCode, 409);
     assert.equal(error.errorCode, "ALREADY_ENROLLED");
   });
+
+  it("rejects submissions with 400 QUIZ_TIME_EXPIRED when timeTakenSeconds exceeds timeLimitMinutes * 60 + 15", async () => {
+    const studentId = new mongoose.Types.ObjectId();
+    const courseId = new mongoose.Types.ObjectId();
+    const quizId = new mongoose.Types.ObjectId();
+    const q1Id = new mongoose.Types.ObjectId();
+
+    await assert.rejects(
+      () =>
+        calculateAndRecordQuizAttempt({
+          studentId,
+          quizDocument: {
+            _id: quizId,
+            courseId,
+            timeLimitMinutes: 10,
+            questions: [
+              {
+                _id: q1Id,
+                questionText: "Timed Q1",
+                questionType: "mcq",
+                correctAnswer: "Option A",
+                explanation: "Explanation",
+                marks: 2,
+              },
+            ],
+          },
+          studentSubmittedAnswers: [
+            { questionId: String(q1Id), selectedAnswer: "Option A" },
+          ],
+          timeTakenSeconds: 10 * 60 + 16,
+          isAutoSubmitted: false,
+        }),
+      (error) => error.statusCode === 400 && error.errorCode === "QUIZ_TIME_EXPIRED"
+    );
+  });
+
+  it("accepts auto-submitted attempt within the 15-second grace buffer and records timer fields", async () => {
+    const studentId = new mongoose.Types.ObjectId();
+    const courseId = new mongoose.Types.ObjectId();
+    const quizId = new mongoose.Types.ObjectId();
+    const q1Id = new mongoose.Types.ObjectId();
+
+    let capturedPayload = null;
+    stubMethod(QuizAttempt, "create", async (payload) => {
+      capturedPayload = payload;
+      return { _id: new mongoose.Types.ObjectId(), ...payload };
+    });
+    stubMethod(Enrollment, "findOneAndUpdate", async () => ({}));
+
+    const parsedPayload = submitQuizAttemptSchema.parse({
+      answers: [],
+      timeTakenSeconds: 615,
+      isAutoSubmitted: true,
+    });
+
+    await calculateAndRecordQuizAttempt({
+      studentId,
+      quizDocument: {
+        _id: quizId,
+        courseId,
+        timeLimitMinutes: 10,
+        questions: [
+          {
+            _id: q1Id,
+            questionText: "Timed Q1",
+            questionType: "mcq",
+            correctAnswer: "Option A",
+            explanation: "Explanation",
+            marks: 2,
+          },
+        ],
+      },
+      studentSubmittedAnswers: parsedPayload.answers,
+      timeTakenSeconds: parsedPayload.timeTakenSeconds,
+      isAutoSubmitted: parsedPayload.isAutoSubmitted,
+    });
+
+    assert.equal(capturedPayload.timeTakenSeconds, 615);
+    assert.equal(capturedPayload.isAutoSubmitted, true);
+    assert.equal(capturedPayload.marksObtained, 0);
+  });
 });
 
 describe("8. RAG Chunking & Cosine Similarity Helpers", () => {

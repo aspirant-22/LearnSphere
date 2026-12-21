@@ -82,6 +82,10 @@ function stripAnswerKeyForStudentView(quizDocument) {
     topic: quizDocument.topic,
     difficulty: quizDocument.difficulty,
     questionType: quizDocument.questionType,
+    timeLimitMinutes:
+      quizDocument.timeLimitMinutes === null
+        ? null
+        : Number(quizDocument.timeLimitMinutes) || 15,
     status: quizDocument.status,
     totalMarks: Number(quizDocument.totalMarks) || 0,
     questionCount: sanitizedQuestions.length,
@@ -128,13 +132,37 @@ async function assertStudentEnrolledInPublishedCourse(studentId, courseId) {
 
 /**
  * Grades every answer exclusively against the authoritative Quiz document stored in MongoDB,
- * persists the QuizAttempt, and updates the enrollment audit timestamp.
+ * enforces server-side timer limits when configured, persists the QuizAttempt, and updates
+ * the enrollment audit timestamp.
  */
 async function calculateAndRecordQuizAttempt({
   studentId,
   quizDocument,
   studentSubmittedAnswers,
+  timeTakenSeconds = 0,
+  isAutoSubmitted = false,
 }) {
+  const normalizedTimeTakenSeconds = Math.max(
+    0,
+    Math.round(Number(timeTakenSeconds) || 0)
+  );
+  const hasTimeLimit =
+    quizDocument.timeLimitMinutes !== null &&
+    quizDocument.timeLimitMinutes !== undefined &&
+    Number(quizDocument.timeLimitMinutes) > 0;
+
+  // Guardrail: enforce quiz timeLimitMinutes with a 15-second grace buffer for network latency.
+  if (hasTimeLimit) {
+    const maximumAllowedSeconds = Number(quizDocument.timeLimitMinutes) * 60 + 15;
+    if (normalizedTimeTakenSeconds > maximumAllowedSeconds) {
+      throw new ApiError(
+        400,
+        `Quiz time limit expired (${normalizedTimeTakenSeconds}s submitted, max ${maximumAllowedSeconds}s allowed).`,
+        "QUIZ_TIME_EXPIRED"
+      );
+    }
+  }
+
   const submittedAnswerMap = new Map();
   for (const answerEntry of studentSubmittedAnswers) {
     submittedAnswerMap.set(
@@ -192,6 +220,8 @@ async function calculateAndRecordQuizAttempt({
     totalMarks: computedTotalMarks,
     marksObtained: computedMarksObtained,
     percentage: computedPercentage,
+    timeTakenSeconds: normalizedTimeTakenSeconds,
+    isAutoSubmitted: Boolean(isAutoSubmitted),
     submittedAt: new Date(),
     updatedBy: studentId,
   });
@@ -482,14 +512,18 @@ const getStudentCourseDetail = wrapAsyncController(async (request, response) => 
       .sort({ createdAt: -1 })
       .lean(),
     Quiz.find({ courseId: courseDocument._id, status: "published" })
-      .select("title topic difficulty questionType totalMarks questions publishedAt")
+      .select(
+        "title topic difficulty questionType timeLimitMinutes totalMarks questions publishedAt"
+      )
       .sort({ publishedAt: -1, createdAt: -1 })
       .lean(),
     QuizAttempt.find({
       studentId: request.user._id,
       courseId: courseDocument._id,
     })
-      .select("quizId totalMarks marksObtained percentage submittedAt")
+      .select(
+        "quizId totalMarks marksObtained percentage timeTakenSeconds isAutoSubmitted submittedAt"
+      )
       .populate({ path: "quizId", select: "title topic difficulty" })
       .sort({ submittedAt: -1 })
       .lean(),
@@ -512,6 +546,10 @@ const getStudentCourseDetail = wrapAsyncController(async (request, response) => 
       topic: quizItem.topic,
       difficulty: quizItem.difficulty,
       questionType: quizItem.questionType,
+      timeLimitMinutes:
+        quizItem.timeLimitMinutes === null
+          ? null
+          : Number(quizItem.timeLimitMinutes) || 15,
       totalMarks: quizItem.totalMarks,
       questionCount,
       publishedAt: quizItem.publishedAt,
@@ -560,6 +598,8 @@ const getStudentCourseDetail = wrapAsyncController(async (request, response) => 
       totalMarks: attemptItem.totalMarks,
       marksObtained: attemptItem.marksObtained,
       percentage: attemptItem.percentage,
+      timeTakenSeconds: Number(attemptItem.timeTakenSeconds) || 0,
+      isAutoSubmitted: Boolean(attemptItem.isAutoSubmitted),
       submittedAt: attemptItem.submittedAt,
     })),
   });
@@ -623,11 +663,15 @@ const submitQuizAttempt = wrapAsyncController(async (request, response) => {
     studentId: request.user._id,
     quizDocument,
     studentSubmittedAnswers: validatedSubmission.answers,
+    timeTakenSeconds: validatedSubmission.timeTakenSeconds,
+    isAutoSubmitted: validatedSubmission.isAutoSubmitted,
   });
 
   return response.status(201).json({
     success: true,
-    message: "Quiz submitted and graded successfully.",
+    message: recordedAttempt.isAutoSubmitted
+      ? "Time expired — your quiz was automatically submitted and graded."
+      : "Quiz submitted and graded successfully.",
     attempt: {
       _id: recordedAttempt._id,
       quizId: recordedAttempt.quizId,
@@ -638,6 +682,8 @@ const submitQuizAttempt = wrapAsyncController(async (request, response) => {
       totalMarks: recordedAttempt.totalMarks,
       marksObtained: recordedAttempt.marksObtained,
       percentage: recordedAttempt.percentage,
+      timeTakenSeconds: Number(recordedAttempt.timeTakenSeconds) || 0,
+      isAutoSubmitted: Boolean(recordedAttempt.isAutoSubmitted),
       submittedAt: recordedAttempt.submittedAt,
       answers: recordedAttempt.answers,
     },
@@ -663,6 +709,8 @@ const listStudentAttempts = wrapAsyncController(async (request, response) => {
     totalMarks: attemptItem.totalMarks,
     marksObtained: attemptItem.marksObtained,
     percentage: attemptItem.percentage,
+    timeTakenSeconds: Number(attemptItem.timeTakenSeconds) || 0,
+    isAutoSubmitted: Boolean(attemptItem.isAutoSubmitted),
     submittedAt: attemptItem.submittedAt,
   }));
 
@@ -707,6 +755,8 @@ const getStudentAttemptById = wrapAsyncController(async (request, response) => {
       totalMarks: attemptDocument.totalMarks,
       marksObtained: attemptDocument.marksObtained,
       percentage: attemptDocument.percentage,
+      timeTakenSeconds: Number(attemptDocument.timeTakenSeconds) || 0,
+      isAutoSubmitted: Boolean(attemptDocument.isAutoSubmitted),
       submittedAt: attemptDocument.submittedAt,
       answers: attemptDocument.answers,
     },
@@ -734,7 +784,9 @@ const getStudentProgress = wrapAsyncController(async (request, response) => {
           courseId: { $in: enrolledCourseIds },
           status: "published",
         })
-          .select("_id courseId title topic difficulty totalMarks questions publishedAt")
+          .select(
+            "_id courseId title topic difficulty timeLimitMinutes totalMarks questions publishedAt"
+          )
           .populate({ path: "courseId", select: "title category" })
           .sort({ publishedAt: -1 })
           .lean(),
@@ -760,6 +812,10 @@ const getStudentProgress = wrapAsyncController(async (request, response) => {
       title: quizItem.title,
       topic: quizItem.topic,
       difficulty: quizItem.difficulty,
+      timeLimitMinutes:
+        quizItem.timeLimitMinutes === null
+          ? null
+          : Number(quizItem.timeLimitMinutes) || 15,
       totalMarks: quizItem.totalMarks,
       questionCount: Array.isArray(quizItem.questions)
         ? quizItem.questions.length

@@ -11,6 +11,7 @@ const Quiz = require("../models/quizModel");
 const { isInstructorCourseOwner } = require("../middleware/courseOwnershipMiddleware");
 const {
   listQuizzesQuerySchema,
+  updateQuizMetadataSchema,
   updateQuizQuestionSchema,
   approveQuizSchema,
 } = require("../validators/quizValidationSchema");
@@ -107,6 +108,10 @@ const listInstructorQuizzes = wrapAsyncController(async (request, response) => {
       difficulty: quizItem.difficulty,
       questionType: quizItem.questionType,
       status: quizItem.status,
+      timeLimitMinutes:
+        quizItem.timeLimitMinutes === null
+          ? null
+          : Number(quizItem.timeLimitMinutes) || 15,
       totalMarks: quizItem.totalMarks,
       questionCount: questionList.length,
       approvedQuestionCount: approvedCount,
@@ -158,6 +163,10 @@ const listQuizzesByCourse = wrapAsyncController(async (request, response) => {
       difficulty: quizItem.difficulty,
       questionType: quizItem.questionType,
       status: quizItem.status,
+      timeLimitMinutes:
+        quizItem.timeLimitMinutes === null
+          ? null
+          : Number(quizItem.timeLimitMinutes) || 15,
       totalMarks: quizItem.totalMarks,
       questionCount: questionList.length,
       approvedQuestionCount: approvedCount,
@@ -199,6 +208,49 @@ const getQuizById = wrapAsyncController(async (request, response) => {
     success: true,
     quiz: quizDocument,
     approvalSummary: computeQuizApprovalSummary(quizDocument),
+  });
+});
+
+const updateQuizMetadata = wrapAsyncController(async (request, response) => {
+  const { id: quizId } = request.params;
+  assertValidObjectId(quizId, "quizId");
+
+  const validatedUpdate = parseWithSchema(updateQuizMetadataSchema, request.body);
+
+  const quizDocument = await Quiz.findById(quizId);
+  if (!quizDocument) {
+    throw new ApiError(404, "Quiz not found.", "QUIZ_NOT_FOUND");
+  }
+
+  const courseDocument = await Course.findById(quizDocument.courseId);
+  if (!courseDocument || !isInstructorCourseOwner(courseDocument, request.user)) {
+    throw new ApiError(
+      403,
+      "You can only update quizzes for courses that you own.",
+      "FORBIDDEN_QUIZ_OWNER"
+    );
+  }
+
+  if (validatedUpdate.title !== undefined) {
+    quizDocument.title = validatedUpdate.title;
+  }
+  if (validatedUpdate.timeLimitMinutes !== undefined) {
+    quizDocument.timeLimitMinutes = validatedUpdate.timeLimitMinutes;
+  }
+
+  quizDocument.updatedBy = request.user._id;
+  await quizDocument.save();
+
+  const populatedQuiz = await fetchPopulatedQuizForInstructor(quizDocument._id);
+
+  return response.status(200).json({
+    success: true,
+    message:
+      validatedUpdate.timeLimitMinutes === null
+        ? "Quiz updated to untimed mode."
+        : "Quiz settings updated successfully.",
+    quiz: populatedQuiz,
+    approvalSummary: computeQuizApprovalSummary(populatedQuiz),
   });
 });
 
@@ -519,6 +571,7 @@ module.exports = {
   listInstructorQuizzes,
   listQuizzesByCourse,
   getQuizById,
+  updateQuizMetadata,
   updateQuizQuestion,
   deleteQuizQuestion,
   approveQuiz,
