@@ -53,7 +53,7 @@
 - **Frontend:** Instructor Quiz Review workspace showing each question alongside source document name, page range, and highlighted supporting chunk excerpt; inline edit form; single-question RAG regenerate; delete; individual/bulk approve; Publish Quiz button with guardrail hints.
 - **Verification:** Unapproved/draft quizzes cannot be published or seen by students; edits and regeneration persist cleanly.
 - **Commit:** `feat(instructor): add quiz review, source citations, and approval workflow`
-- **Status:** Pending
+- **Status:** Completed
 
 ---
 

@@ -190,9 +190,81 @@ function validateGeneratedQuizPayload(rawPayload, allowedChunkIds, marksPerQuest
   };
 }
 
+const listQuizzesQuerySchema = z.object({
+  courseId: z
+    .string()
+    .trim()
+    .regex(OBJECT_ID_REGEX, "courseId must be a valid MongoDB ObjectId.")
+    .optional(),
+  status: z.enum(["draft", "approved", "published"]).optional(),
+});
+
+const updateQuizQuestionSchema = z
+  .object({
+    questionText: z
+      .string()
+      .trim()
+      .min(5, "Question text must be at least 5 characters.")
+      .max(1000, "Question text cannot exceed 1000 characters.")
+      .optional(),
+    options: z
+      .array(z.string().trim().min(1, "Option text cannot be empty."))
+      .min(2, "Each question must provide at least 2 options.")
+      .max(6, "Each question cannot exceed 6 options.")
+      .optional(),
+    correctAnswer: z.string().trim().min(1, "Correct answer cannot be empty.").optional(),
+    explanation: z
+      .string()
+      .trim()
+      .min(3, "Explanation must be at least 3 characters.")
+      .max(2000, "Explanation cannot exceed 2000 characters.")
+      .optional(),
+    difficulty: z.enum(["easy", "medium", "hard"]).optional(),
+    marks: z.coerce
+      .number()
+      .int("Marks must be a whole number.")
+      .min(1, "Marks must be at least 1.")
+      .max(20, "Marks cannot exceed 20.")
+      .optional(),
+    isApproved: z.boolean().optional(),
+  })
+  .superRefine((payload, refinementContext) => {
+    if (payload.options) {
+      const normalizedOptions = payload.options.map((optionText) =>
+        optionText.trim().toLowerCase()
+      );
+      if (new Set(normalizedOptions).size !== normalizedOptions.length) {
+        refinementContext.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["options"],
+          message: "Question options must not contain duplicates.",
+        });
+      }
+    }
+
+    if (
+      payload.options &&
+      payload.correctAnswer &&
+      !payload.options.includes(payload.correctAnswer)
+    ) {
+      refinementContext.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["correctAnswer"],
+        message: "correctAnswer must exactly match one of the provided options.",
+      });
+    }
+  });
+
+const approveQuizSchema = z.object({
+  approveAll: z.boolean().optional().default(true),
+});
+
 module.exports = {
   generateQuizRequestSchema,
   regenerateQuestionRequestSchema,
+  listQuizzesQuerySchema,
+  updateQuizQuestionSchema,
+  approveQuizSchema,
   buildGeneratedQuestionSchema,
   validateGeneratedQuizPayload,
 };

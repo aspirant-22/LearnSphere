@@ -14,6 +14,7 @@ import InstructorDashboardPage from "../pages/instructor/InstructorDashboardPage
 import InstructorCoursesPage from "../pages/instructor/InstructorCoursesPage";
 import InstructorCourseDetailPage from "../pages/instructor/InstructorCourseDetailPage";
 import InstructorQuizGeneratorPage from "../pages/instructor/InstructorQuizGeneratorPage";
+import InstructorQuizReviewPage from "../pages/instructor/InstructorQuizReviewPage";
 import StudentDashboardPage from "../pages/student/StudentDashboardPage";
 
 function RootRedirect() {
@@ -75,6 +76,15 @@ export default function AppRouter() {
         element={
           <ProtectedRoute allowedRoles={["instructor"]}>
             <InstructorQuizGeneratorPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/instructor/quizzes/:id"
+        element={
+          <ProtectedRoute allowedRoles={["instructor"]}>
+            <InstructorQuizReviewPage />
           </ProtectedRoute>
         }
       />

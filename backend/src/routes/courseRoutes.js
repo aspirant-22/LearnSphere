@@ -22,6 +22,7 @@ const {
   uploadCourseDocument,
   listCourseDocuments,
 } = require("../controllers/documentController");
+const { listQuizzesByCourse } = require("../controllers/quizController");
 
 const courseRouter = express.Router();
 
@@ -48,5 +49,11 @@ courseRouter.post(
   uploadCourseDocument
 );
 courseRouter.get("/:id/documents", listCourseDocuments);
+courseRouter.get(
+  "/:id/quizzes",
+  authorizeRole("instructor"),
+  verifyCourseOwnership,
+  listQuizzesByCourse
+);
 
 module.exports = courseRouter;
