@@ -1,7 +1,7 @@
 /**
  * @AUTHOR: Garima Mittal
  * @FILE: LoginPage.jsx
- * @RESPONSIBILITY: Renders the LearnSphere sign-in screen with Zod form validation and 1-Click Demo Persona switcher buttons.
+ * @RESPONSIBILITY: Renders the Stitch-styled LearnSphere sign-in screen with Zod form validation and 1-Click Demo Persona switcher buttons.
  * @DEPENDENCIES: react, react-router-dom, react-hook-form, @hookform/resolvers/zod, zod, lucide-react, AuthContext, BrandLogo
  */
 
@@ -10,7 +10,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowRight, GraduationCap, ShieldCheck, BookOpenCheck, AlertCircle } from "lucide-react";
+import {
+  ArrowRight,
+  AlertCircle,
+  CheckCircle2,
+  FileCheck2,
+  Lock,
+  Network,
+  ShieldCheck,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import BrandLogo from "../../components/common/BrandLogo";
 
@@ -22,38 +30,103 @@ const loginFormSchema = z.object({
 const DEMO_PERSONAS = [
   {
     id: "demo-instructor",
+    shortLabel: "Instructor",
     label: "Demo Instructor",
     subtitle: "Dr. Garima Mittal",
+    initials: "GM",
+    description: "Instructor • 2 Published Courses, 1 Draft Quiz",
     email: "instructor@learnsphere.ai",
     password: "Instructor@123",
     role: "instructor",
-    icon: BookOpenCheck,
   },
   {
     id: "demo-student-1",
+    shortLabel: "Student 1",
     label: "Student 1",
     subtitle: "Aarav Sharma",
+    initials: "AS",
+    description: "Student 1 • OS & DBMS • 3 Graded Attempts",
     email: "student1@learnsphere.ai",
     password: "Student@123",
     role: "student",
-    icon: GraduationCap,
   },
   {
     id: "demo-student-2",
+    shortLabel: "Student 2",
     label: "Student 2",
     subtitle: "Priya Nair",
+    initials: "PN",
+    description: "Student 2 • OS & DBMS • 2 Graded Attempts",
     email: "student2@learnsphere.ai",
     password: "Student@123",
     role: "student",
-    icon: GraduationCap,
   },
 ];
+
+function AuthRagArtwork() {
+  return (
+    <svg
+      viewBox="0 0 480 160"
+      className="h-full w-full"
+      role="img"
+      aria-label="Abstract RAG study document indexing and citation verification flow"
+    >
+      <defs>
+        <linearGradient id="ls-card-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.20)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0.06)" />
+        </linearGradient>
+      </defs>
+      <rect width="480" height="160" fill="rgba(15,23,42,0.18)" />
+      <g opacity="0.18" stroke="#FFFFFF" strokeWidth="1">
+        <line x1="0" y1="40" x2="480" y2="40" />
+        <line x1="0" y1="80" x2="480" y2="80" />
+        <line x1="0" y1="120" x2="480" y2="120" />
+        <line x1="96" y1="0" x2="96" y2="160" />
+        <line x1="192" y1="0" x2="192" y2="160" />
+        <line x1="288" y1="0" x2="288" y2="160" />
+        <line x1="384" y1="0" x2="384" y2="160" />
+      </g>
+      <g>
+        <rect x="28" y="34" width="112" height="92" rx="10" fill="url(#ls-card-grad)" stroke="rgba(255,255,255,0.3)" />
+        <rect x="44" y="52" width="52" height="7" rx="3.5" fill="rgba(255,255,255,0.85)" />
+        <rect x="44" y="68" width="80" height="5" rx="2.5" fill="rgba(255,255,255,0.45)" />
+        <rect x="44" y="80" width="72" height="5" rx="2.5" fill="rgba(255,255,255,0.35)" />
+        <rect x="44" y="96" width="58" height="16" rx="4" fill="rgba(94,234,212,0.28)" stroke="rgba(94,234,212,0.65)" />
+        <text x="53" y="108" fill="#FFFFFF" fontSize="9" fontFamily="JetBrains Mono, monospace">PDF CHUNKS</text>
+      </g>
+      <path d="M140 80 H184" stroke="rgba(255,255,255,0.75)" strokeWidth="2" strokeDasharray="4 4" />
+      <circle cx="162" cy="80" r="4" fill="#5EEAD4" />
+      <g>
+        <rect x="184" y="26" width="112" height="108" rx="10" fill="url(#ls-card-grad)" stroke="rgba(255,255,255,0.35)" />
+        <circle cx="240" cy="64" r="22" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.65)" strokeWidth="1.5" />
+        <circle cx="240" cy="64" r="6" fill="#FFFFFF" />
+        <circle cx="222" cy="54" r="3" fill="#5EEAD4" />
+        <circle cx="258" cy="58" r="3" fill="#C4B5FD" />
+        <circle cx="248" cy="78" r="3" fill="#A5B4FC" />
+        <text x="200" y="106" fill="#FFFFFF" fontSize="9.5" fontWeight="600" fontFamily="Inter, sans-serif">Vector Retrieval</text>
+        <text x="204" y="121" fill="rgba(255,255,255,0.8)" fontSize="9" fontFamily="JetBrains Mono, monospace">cos ≥ 0.45</text>
+      </g>
+      <path d="M296 80 H340" stroke="rgba(255,255,255,0.75)" strokeWidth="2" strokeDasharray="4 4" />
+      <circle cx="318" cy="80" r="4" fill="#C4B5FD" />
+      <g>
+        <rect x="340" y="34" width="112" height="92" rx="10" fill="url(#ls-card-grad)" stroke="rgba(255,255,255,0.3)" />
+        <rect x="356" y="50" width="80" height="8" rx="4" fill="rgba(255,255,255,0.85)" />
+        <rect x="356" y="68" width="66" height="6" rx="3" fill="rgba(255,255,255,0.5)" />
+        <rect x="356" y="82" width="76" height="6" rx="3" fill="rgba(255,255,255,0.35)" />
+        <rect x="356" y="96" width="80" height="16" rx="4" fill="rgba(165,180,252,0.3)" stroke="rgba(255,255,255,0.5)" />
+        <text x="366" y="108" fill="#FFFFFF" fontSize="9" fontFamily="JetBrains Mono, monospace">HITL VERIFIED</text>
+      </g>
+    </svg>
+  );
+}
 
 export default function LoginPage() {
   const { signInWithCredentials } = useAuth();
   const navigate = useNavigate();
   const [serverErrorMessage, setServerErrorMessage] = useState("");
   const [isSubmittingDemoId, setIsSubmittingDemoId] = useState("");
+  const [activePersonaId, setActivePersonaId] = useState(DEMO_PERSONAS[0].id);
 
   const {
     register,
@@ -88,6 +161,7 @@ export default function LoginPage() {
 
   const handleDemoPersonaLogin = async (persona) => {
     setServerErrorMessage("");
+    setActivePersonaId(persona.id);
     setIsSubmittingDemoId(persona.id);
     setValue("email", persona.email);
     setValue("password", persona.password);
@@ -108,111 +182,176 @@ export default function LoginPage() {
     }
   };
 
+  const activePersona =
+    DEMO_PERSONAS.find((persona) => persona.id === activePersonaId) || DEMO_PERSONAS[0];
+
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
-      {/* Left Brand Panel */}
-      <div className="hidden w-[46%] flex-col justify-between bg-slate-900 p-12 text-white lg:flex">
-        <div className="flex items-center gap-3">
-          <BrandLogo compact />
-          <span className="text-lg font-bold tracking-tight">LearnSphere</span>
+    <div className="grid min-h-screen grid-cols-1 bg-light-surface text-light-on-surface lg:grid-cols-12">
+      {/* Left Indigo-to-Violet Brand Panel */}
+      <section className="relative hidden flex-col justify-between gap-gutter-xl overflow-hidden bg-gradient-to-br from-light-primary to-light-secondary p-gutter-xl text-light-on-primary lg:col-span-6 lg:flex lg:p-section">
+        <div className="relative z-10 flex flex-col gap-gutter-lg">
+          <div className="inline-flex w-fit items-center gap-gutter-sm text-light-on-primary">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/25 bg-white/15">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
+                <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <circle cx="12" cy="12" r="3.5" fill="currentColor" />
+              </svg>
+            </span>
+            <span className="font-headline text-headline-md tracking-tight">LearnSphere</span>
+          </div>
+
+          <div className="flex flex-col gap-gutter-md pt-gutter-md">
+            <span className="inline-flex w-fit items-center rounded-full border border-white/20 bg-white/15 px-gutter-sm py-gutter-xs font-mono text-mono-sm text-light-on-primary">
+              GROUNDED RAG • HITL GOVERNANCE • RBAC
+            </span>
+            <h1 className="text-balance font-display text-display-lg text-light-on-primary">
+              Turn Study Materials into Smarter Learning
+            </h1>
+            <p className="max-w-prose text-pretty font-body text-body-lg text-white/90">
+              Transform lecture PDFs and Word notes into citation-verified,
+              instructor-approved assessments delivered through a tamper-resistant
+              student portal.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-gutter-sm pt-gutter-sm sm:grid-cols-3">
+            <div className="flex flex-col gap-gutter-xs rounded-lg border border-white/20 bg-black/15 p-gutter-md">
+              <Network className="h-5 w-5 text-white" />
+              <span className="font-label text-label-md text-white">Hybrid Vector RAG</span>
+              <span className="font-body text-[13px] leading-snug text-white/85">
+                Course-scoped retrieval with 0.45 threshold.
+              </span>
+            </div>
+            <div className="flex flex-col gap-gutter-xs rounded-lg border border-white/20 bg-black/15 p-gutter-md">
+              <FileCheck2 className="h-5 w-5 text-white" />
+              <span className="font-label text-label-md text-white">Zod Citation Proof</span>
+              <span className="font-body text-[13px] leading-snug text-white/85">
+                Page-pinned source excerpts on every item.
+              </span>
+            </div>
+            <div className="flex flex-col gap-gutter-xs rounded-lg border border-white/20 bg-black/15 p-gutter-md">
+              <ShieldCheck className="h-5 w-5 text-white" />
+              <span className="font-label text-label-md text-white">3-Gate Publishing</span>
+              <span className="font-body text-[13px] leading-snug text-white/85">
+                Mandatory instructor sign-off before live.
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="max-w-md space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs font-medium text-indigo-200">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Grounded RAG Assessment Engine
+        <div className="relative z-10 flex flex-col gap-gutter-md">
+          <div className="h-40 overflow-hidden rounded-lg border border-white/25 bg-black/15">
+            <AuthRagArtwork />
           </div>
-          <h1 className="text-4xl font-bold leading-tight tracking-tight">
-            Turn Study Materials into Smarter Learning.
-          </h1>
-          <p className="text-sm leading-relaxed text-slate-300">
-            Upload PDF or DOCX lecture notes, generate citation-backed quizzes with
-            Gemini AI, enforce human-in-the-loop review, and deliver secure assessments
-            with backend-only grading.
-          </p>
-          <div className="grid grid-cols-2 gap-4 pt-2">
-            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-sm font-semibold text-white">Source Citations</p>
-              <p className="mt-1 text-xs text-slate-400">
-                Every question links back to verified chunk IDs and page ranges.
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-sm font-semibold text-white">Zero Leaks</p>
-              <p className="mt-1 text-xs text-slate-400">
-                Private uploads and answer-key stripping protect every exam.
-              </p>
-            </div>
+          <div className="flex flex-wrap items-center gap-gutter-lg font-mono text-mono-sm text-white/90">
+            <span className="inline-flex items-center gap-gutter-xs">
+              <CheckCircle2 className="h-4 w-4 text-white" />
+              21/21 Security Tests Passing
+            </span>
+            <span className="inline-flex items-center gap-gutter-xs">
+              <Lock className="h-4 w-4 text-white" />
+              Backend-Only Grading
+            </span>
           </div>
         </div>
+      </section>
 
-        <p className="text-xs text-slate-500">
-          © {new Date().getFullYear()} LearnSphere. Built with React, Express, MongoDB &amp; Gemini AI.
-        </p>
-      </div>
+      {/* Right Crisp White Sign-In Card & 1-Click Demo Persona Switcher */}
+      <main className="flex flex-col items-center justify-center bg-light-surface p-gutter-lg lg:col-span-6 lg:p-section">
+        <div className="mb-6 lg:hidden">
+          <BrandLogo />
+        </div>
 
-      {/* Right Sign-In Form */}
-      <div className="flex flex-1 items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md">
-          <div className="mb-8 lg:hidden">
-            <BrandLogo />
-          </div>
+        <div className="flex w-full max-w-md flex-col gap-gutter-lg rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl shadow-card">
+          <header className="flex flex-col gap-gutter-xs">
+            <div className="flex items-center justify-between gap-gutter-sm">
+              <h2 className="font-headline text-headline-lg text-light-on-surface">
+                Sign in
+              </h2>
+              <span
+                role="status"
+                className="inline-flex items-center rounded-full bg-light-surface-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-primary-container"
+              >
+                JWT RBAC
+              </span>
+            </div>
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Enter your credentials or launch a pre-seeded evaluator persona in one click.
+            </p>
+          </header>
 
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Welcome back
-          </h2>
-          <p className="mt-1.5 text-sm text-slate-500">
-            Sign in to your LearnSphere workspace or launch a 1-click demo persona.
-          </p>
+          {/* 3-Button 1-Click Demo Persona Switcher Bar */}
+          <section aria-labelledby="persona-heading" className="flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between">
+              <span id="persona-heading" className="font-label text-label-md text-light-on-surface">
+                1-Click Demo Persona
+              </span>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                SEEDED DB
+              </span>
+            </div>
 
-          {/* 1-Click Demo Persona Switcher */}
-          <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {DEMO_PERSONAS.map((persona) => {
-              const IconComponent = persona.icon;
-              const isPersonaLoading = isSubmittingDemoId === persona.id;
-              return (
-                <button
-                  key={persona.id}
-                  type="button"
-                  disabled={Boolean(isSubmittingDemoId) || isSubmitting}
-                  onClick={() => handleDemoPersonaLogin(persona)}
-                  className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left shadow-card transition-all hover:border-brand-300 hover:bg-brand-50/40 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-                    <IconComponent className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-slate-900">
-                      {isPersonaLoading ? "Signing in..." : persona.label}
-                    </p>
-                    <p className="truncate text-[11px] text-slate-500">{persona.subtitle}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+            <div
+              className="grid grid-cols-3 gap-gutter-xs rounded-md border border-light-outline-variant bg-light-surface-container p-gutter-xs"
+              role="group"
+              aria-label="1-Click Demo Persona Switcher"
+            >
+              {DEMO_PERSONAS.map((persona) => {
+                const isActive = activePersonaId === persona.id;
+                const isPersonaLoading = isSubmittingDemoId === persona.id;
+                return (
+                  <button
+                    key={persona.id}
+                    type="button"
+                    disabled={Boolean(isSubmittingDemoId) || isSubmitting}
+                    onClick={() => handleDemoPersonaLogin(persona)}
+                    className={`rounded px-gutter-sm py-gutter-sm text-center font-label text-label-md transition-colors duration-state-change ease-state-change disabled:cursor-not-allowed disabled:opacity-60 ${
+                      isActive
+                        ? "border border-light-outline-variant bg-light-surface-container-lowest text-light-primary shadow-card"
+                        : "border border-transparent text-light-on-surface-variant hover:text-light-on-surface"
+                    }`}
+                  >
+                    {isPersonaLoading ? "Signing in..." : persona.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            {/* Active Persona Preview Strip */}
+            <div className="flex items-center gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-sm">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-light-outline-variant bg-light-primary-container font-label text-xs font-semibold text-light-primary">
+                {activePersona.initials}
+              </div>
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate font-label text-label-md text-light-on-surface">
+                  {activePersona.subtitle}
+                </span>
+                <span className="truncate font-body text-[13px] text-light-on-surface-variant">
+                  {activePersona.description}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-light-outline-variant" />
+            <span className="font-mono text-[11px] uppercase tracking-wider text-light-outline">
               Or continue with email
             </span>
-            <div className="h-px flex-1 bg-slate-200" />
+            <div className="h-px flex-1 bg-light-outline-variant" />
           </div>
 
           {serverErrorMessage && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="flex items-start gap-2.5 rounded-md border border-red-200 bg-light-error-container px-3.5 py-2.5 text-sm text-light-on-error-container">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-light-error" />
               <span>{serverErrorMessage}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit(handleLoginSubmit)} className="space-y-4">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
-              >
+          <form onSubmit={handleSubmit(handleLoginSubmit)} className="flex flex-col gap-gutter-md">
+            <div className="flex flex-col gap-gutter-xs">
+              <label htmlFor="login-email" className="font-label text-label-md text-light-on-surface">
                 Email address
               </label>
               <input
@@ -220,55 +359,65 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="email"
                 placeholder="you@university.edu"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface outline-none transition focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                 {...register("email")}
               />
               {errors.email && (
-                <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
+                <p className="text-xs text-light-error">{errors.email.message}</p>
               )}
             </div>
 
-            <div>
-              <label
-                htmlFor="login-password"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
-              >
-                Password
-              </label>
+            <div className="flex flex-col gap-gutter-xs">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="login-password"
+                  className="font-label text-label-md text-light-on-surface"
+                >
+                  Password
+                </label>
+                <span className="font-mono text-[11px] text-light-on-surface-variant">
+                  bcryptjs • select: false
+                </span>
+              </div>
               <input
                 id="login-password"
                 type="password"
                 autoComplete="current-password"
                 placeholder="Enter your password"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface outline-none transition focus:border-light-primary focus:ring-1 focus:ring-light-primary"
                 {...register("password")}
               />
               {errors.password && (
-                <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
+                <p className="text-xs text-light-error">{errors.password.message}</p>
               )}
             </div>
 
             <button
               type="submit"
               disabled={isSubmitting || Boolean(isSubmittingDemoId)}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-gutter-sm rounded-md border border-light-primary bg-light-primary px-gutter-lg py-gutter-sm font-label text-label-lg text-light-on-primary transition-colors duration-state-change ease-state-change hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSubmitting ? "Signing in..." : "Sign in"}
-              <ArrowRight className="h-4 w-4" />
+              <span>{isSubmitting ? "Signing in..." : "Sign In to LearnSphere"}</span>
+              <ArrowRight className="h-[18px] w-[18px]" />
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-slate-600">
+          <p className="text-center font-body text-body-md text-light-on-surface-variant">
             Don&apos;t have an account?{" "}
             <Link
               to="/register"
-              className="font-semibold text-brand-600 hover:text-brand-700"
+              className="font-label text-light-primary hover:underline"
             >
               Create account
             </Link>
           </p>
+
+          <footer className="flex items-center justify-between border-t border-light-outline-variant pt-gutter-md font-mono text-mono-sm">
+            <span className="text-light-on-surface-variant">POST /api/auth/login</span>
+            <span className="text-light-primary">JWT • RBAC</span>
+          </footer>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
