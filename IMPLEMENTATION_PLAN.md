@@ -4,11 +4,11 @@
 
 ---
 
-## Milestone 0 — Plan & Constitution First *(Current)*
+## Milestone 0 — Plan & Constitution First
 - **Deliverables:** `.gitignore` (with `backend/private_uploads/`), `CONTEXT.md`, `IMPLEMENTATION_PLAN.md`
 - **Verification:** Clean Git working tree after commit; await user approval before writing application code.
 - **Commit:** `docs: initialize CONTEXT.md and IMPLEMENTATION_PLAN.md`
-- **Status:** In Progress
+- **Status:** Completed (`4f80077`)
 
 ---
 
@@ -17,7 +17,7 @@
 - **Frontend:** Initialize Vite + React + Tailwind CSS in `frontend/`, `.env.example`, design tokens (`Inter`, `#4F46E5`, `#F8FAFC`), `AuthContext`, Axios client with interceptor, protected role-based routes, `LoginPage.jsx` (with 1-Click Demo Persona Switcher), `RegisterPage.jsx`, dashboard shells.
 - **Verification:** Backend starts cleanly; frontend builds cleanly (`npm run build`); auth routes and RBAC checks verified.
 - **Commit:** `feat(auth): scaffold project, auditPlugin, and JWT auth with RBAC`
-- **Status:** Pending
+- **Status:** Completed
 
 ---
 
