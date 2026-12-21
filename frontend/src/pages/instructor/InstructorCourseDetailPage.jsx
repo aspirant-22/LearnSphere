@@ -2,7 +2,7 @@
  * @AUTHOR: Garima Mittal
  * @FILE: InstructorCourseDetailPage.jsx
  * @RESPONSIBILITY: Displays course metadata, publish controls, drag-and-drop private document uploader, document list, and cascading delete modals.
- * @DEPENDENCIES: react, react-router-dom, lucide-react, DashboardLayout, DocumentUploader, CourseFormModal, ConfirmModal, ToastBanner, courseService, formatters
+ * @DEPENDENCIES: react, react-router-dom, lucide-react, DashboardLayout, DocumentUploader, CourseFormModal, ConfirmModal, ToastBanner, courseService, formatters, mediaAssets
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -45,6 +45,7 @@ import {
 } from "../../services/courseService";
 import { formatFileSize, formatShortDate } from "../../utils/formatters";
 import { fetchCourseQuizzes } from "../../services/quizService";
+import { SafeImage, getCourseCoverUrl, getInitials } from "../../utils/mediaAssets";
 
 const INSTRUCTOR_NAVIGATION_ITEMS = [
   { label: "Dashboard", to: "/instructor/dashboard", icon: LayoutDashboard },
@@ -348,81 +349,95 @@ export default function InstructorCourseDetailPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Course Summary Header */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-              <div className="max-w-3xl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                    {course.category}
-                  </span>
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      course.status === "published"
-                        ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200"
-                        : "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200"
-                    }`}
-                  >
-                    {course.status === "published" ? "Published" : "Draft"}
-                  </span>
-                </div>
-
-                <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-                  {course.title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  {course.description}
-                </p>
+          {/* Course Summary Header with Real Photographic Cover */}
+          <section className="overflow-hidden rounded-lg border border-light-outline-variant bg-light-surface-container-lowest">
+            <div className="flex flex-col lg:flex-row">
+              <div className="relative h-44 w-full shrink-0 overflow-hidden bg-slate-900 lg:h-auto lg:w-72">
+                <SafeImage
+                  src={getCourseCoverUrl(course)}
+                  alt={`${course.title} cover`}
+                  loading="eager"
+                  className="h-full w-full object-cover"
+                  fallbackText={getInitials(course.title)}
+                  fallbackClassName="h-full w-full text-2xl"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to={`/instructor/ai-generator?courseId=${course._id}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-700"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  Generate AI Quiz
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleTogglePublish}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
-                    course.status === "published"
-                      ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      : "bg-emerald-600 text-white hover:bg-emerald-700"
-                  }`}
-                >
-                  {course.status === "published" ? (
-                    <>
-                      <EyeOff className="h-4 w-4" />
-                      Unpublish
-                    </>
-                  ) : (
-                    <>
-                      <Globe className="h-4 w-4" />
-                      Publish Course
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditModalError("");
-                    setIsEditModalOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                >
-                  <Edit3 className="h-4 w-4" />
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsDeleteCourseModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Delete
-                </button>
+              <div className="flex flex-1 flex-col justify-between gap-4 p-gutter-lg">
+                <div className="max-w-3xl">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center rounded-full border border-light-outline-variant bg-light-surface-container-low px-2.5 py-0.5 font-label text-[11px] text-light-on-surface-variant">
+                      {course.category}
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-[11px] ${
+                        course.status === "published"
+                          ? "bg-light-tertiary-container text-light-on-tertiary-container"
+                          : "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200"
+                      }`}
+                    >
+                      {course.status === "published" ? "Published" : "Draft"}
+                    </span>
+                  </div>
+
+                  <h2 className="mt-3 font-headline text-headline-lg text-light-on-surface">
+                    {course.title}
+                  </h2>
+                  <p className="mt-2 font-body text-body-md leading-relaxed text-light-on-surface-variant">
+                    {course.description}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to={`/instructor/ai-generator?courseId=${course._id}`}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-light-primary bg-light-primary px-3.5 py-2 font-label text-label-md text-light-on-primary transition-colors hover:bg-brand-700"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    Generate AI Quiz
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleTogglePublish}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 font-label text-label-md transition-colors ${
+                      course.status === "published"
+                        ? "border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container"
+                        : "bg-emerald-600 text-white hover:bg-emerald-700"
+                    }`}
+                  >
+                    {course.status === "published" ? (
+                      <>
+                        <EyeOff className="h-4 w-4" />
+                        Unpublish
+                      </>
+                    ) : (
+                      <>
+                        <Globe className="h-4 w-4" />
+                        Publish Course
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditModalError("");
+                      setIsEditModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3.5 py-2 font-label text-label-md text-light-on-surface transition-colors hover:bg-light-surface-container"
+                  >
+                    <Edit3 className="h-4 w-4" />
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsDeleteCourseModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-light-surface-container-lowest px-3.5 py-2 font-label text-label-md text-light-error transition-colors hover:bg-light-error-container"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Delete
+                  </button>
+                </div>
               </div>
             </div>
           </section>
@@ -434,18 +449,18 @@ export default function InstructorCourseDetailPage() {
           />
 
           {/* Documents List */}
-          <section className="rounded-2xl border border-slate-200 bg-white shadow-card">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest">
+            <div className="flex items-center justify-between border-b border-light-outline-variant px-gutter-lg py-gutter-md">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="font-headline text-headline-sm text-light-on-surface">
                   Course Study Materials
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="font-body text-[13px] text-light-on-surface-variant">
                   Stored securely outside the public web root. Only you and
                   enrolled students may download.
                 </p>
               </div>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 tabular-nums">
+              <span className="rounded-full bg-light-surface-container px-2.5 py-1 font-mono text-[11px] font-medium text-light-on-surface-variant tabular-nums">
                 {documents.length} {documents.length === 1 ? "file" : "files"}
               </span>
             </div>
@@ -595,25 +610,25 @@ export default function InstructorCourseDetailPage() {
           </section>
 
           {/* Course Quizzes Section */}
-          <section className="rounded-2xl border border-slate-200 bg-white shadow-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant px-gutter-lg py-gutter-md">
               <div>
-                <h3 className="text-base font-semibold text-slate-900">
+                <h3 className="font-headline text-headline-sm text-light-on-surface">
                   Course Quizzes
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="font-body text-[13px] text-light-on-surface-variant">
                   Review source citations, approve questions, and publish quizzes to
                   enrolled students.
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 tabular-nums">
+                <span className="rounded-full bg-light-surface-container px-2.5 py-1 font-mono text-[11px] font-medium text-light-on-surface-variant tabular-nums">
                   {courseQuizzes.length}{" "}
                   {courseQuizzes.length === 1 ? "quiz" : "quizzes"}
                 </span>
                 <Link
                   to={`/instructor/ai-generator?courseId=${course._id}`}
-                  className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-brand-700"
+                  className="inline-flex items-center gap-1 rounded-md border border-light-primary bg-light-primary px-3 py-1.5 font-label text-[12px] text-light-on-primary transition-colors hover:bg-brand-700"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   New Quiz

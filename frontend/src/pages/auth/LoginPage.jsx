@@ -2,7 +2,7 @@
  * @AUTHOR: Garima Mittal
  * @FILE: LoginPage.jsx
  * @RESPONSIBILITY: Renders the Stitch-styled LearnSphere sign-in screen with Zod form validation and 1-Click Demo Persona switcher buttons.
- * @DEPENDENCIES: react, react-router-dom, react-hook-form, @hookform/resolvers/zod, zod, lucide-react, AuthContext, BrandLogo
+ * @DEPENDENCIES: react, react-router-dom, react-hook-form, @hookform/resolvers/zod, zod, lucide-react, AuthContext, BrandLogo, mediaAssets
  */
 
 import { useState } from "react";
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import BrandLogo from "../../components/common/BrandLogo";
+import { MEDIA_ASSETS, SafeImage, getUserAvatarUrl } from "../../utils/mediaAssets";
 
 const loginFormSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address."),
@@ -62,64 +63,6 @@ const DEMO_PERSONAS = [
     role: "student",
   },
 ];
-
-function AuthRagArtwork() {
-  return (
-    <svg
-      viewBox="0 0 480 160"
-      className="h-full w-full"
-      role="img"
-      aria-label="Abstract RAG study document indexing and citation verification flow"
-    >
-      <defs>
-        <linearGradient id="ls-card-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.20)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0.06)" />
-        </linearGradient>
-      </defs>
-      <rect width="480" height="160" fill="rgba(15,23,42,0.18)" />
-      <g opacity="0.18" stroke="#FFFFFF" strokeWidth="1">
-        <line x1="0" y1="40" x2="480" y2="40" />
-        <line x1="0" y1="80" x2="480" y2="80" />
-        <line x1="0" y1="120" x2="480" y2="120" />
-        <line x1="96" y1="0" x2="96" y2="160" />
-        <line x1="192" y1="0" x2="192" y2="160" />
-        <line x1="288" y1="0" x2="288" y2="160" />
-        <line x1="384" y1="0" x2="384" y2="160" />
-      </g>
-      <g>
-        <rect x="28" y="34" width="112" height="92" rx="10" fill="url(#ls-card-grad)" stroke="rgba(255,255,255,0.3)" />
-        <rect x="44" y="52" width="52" height="7" rx="3.5" fill="rgba(255,255,255,0.85)" />
-        <rect x="44" y="68" width="80" height="5" rx="2.5" fill="rgba(255,255,255,0.45)" />
-        <rect x="44" y="80" width="72" height="5" rx="2.5" fill="rgba(255,255,255,0.35)" />
-        <rect x="44" y="96" width="58" height="16" rx="4" fill="rgba(94,234,212,0.28)" stroke="rgba(94,234,212,0.65)" />
-        <text x="53" y="108" fill="#FFFFFF" fontSize="9" fontFamily="JetBrains Mono, monospace">PDF CHUNKS</text>
-      </g>
-      <path d="M140 80 H184" stroke="rgba(255,255,255,0.75)" strokeWidth="2" strokeDasharray="4 4" />
-      <circle cx="162" cy="80" r="4" fill="#5EEAD4" />
-      <g>
-        <rect x="184" y="26" width="112" height="108" rx="10" fill="url(#ls-card-grad)" stroke="rgba(255,255,255,0.35)" />
-        <circle cx="240" cy="64" r="22" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.65)" strokeWidth="1.5" />
-        <circle cx="240" cy="64" r="6" fill="#FFFFFF" />
-        <circle cx="222" cy="54" r="3" fill="#5EEAD4" />
-        <circle cx="258" cy="58" r="3" fill="#C4B5FD" />
-        <circle cx="248" cy="78" r="3" fill="#A5B4FC" />
-        <text x="200" y="106" fill="#FFFFFF" fontSize="9.5" fontWeight="600" fontFamily="Inter, sans-serif">Vector Retrieval</text>
-        <text x="204" y="121" fill="rgba(255,255,255,0.8)" fontSize="9" fontFamily="JetBrains Mono, monospace">cos ≥ 0.45</text>
-      </g>
-      <path d="M296 80 H340" stroke="rgba(255,255,255,0.75)" strokeWidth="2" strokeDasharray="4 4" />
-      <circle cx="318" cy="80" r="4" fill="#C4B5FD" />
-      <g>
-        <rect x="340" y="34" width="112" height="92" rx="10" fill="url(#ls-card-grad)" stroke="rgba(255,255,255,0.3)" />
-        <rect x="356" y="50" width="80" height="8" rx="4" fill="rgba(255,255,255,0.85)" />
-        <rect x="356" y="68" width="66" height="6" rx="3" fill="rgba(255,255,255,0.5)" />
-        <rect x="356" y="82" width="76" height="6" rx="3" fill="rgba(255,255,255,0.35)" />
-        <rect x="356" y="96" width="80" height="16" rx="4" fill="rgba(165,180,252,0.3)" stroke="rgba(255,255,255,0.5)" />
-        <text x="366" y="108" fill="#FFFFFF" fontSize="9" fontFamily="JetBrains Mono, monospace">HITL VERIFIED</text>
-      </g>
-    </svg>
-  );
-}
 
 export default function LoginPage() {
   const { signInWithCredentials } = useAuth();
@@ -241,8 +184,24 @@ export default function LoginPage() {
         </div>
 
         <div className="relative z-10 flex flex-col gap-gutter-md">
-          <div className="h-40 overflow-hidden rounded-lg border border-white/25 bg-black/15">
-            <AuthRagArtwork />
+          <div className="relative h-48 overflow-hidden rounded-xl border border-white/25 bg-slate-900/30 shadow-lg">
+            <SafeImage
+              src={MEDIA_ASSETS.loginHero}
+              alt="University students collaborating with laptops and digital study notes"
+              loading="eager"
+              className="h-full w-full object-cover object-center"
+              fallbackText="LS"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-indigo-950/20 to-transparent" />
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/55 px-2.5 py-1 font-mono text-[11px] text-white backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Grounded PDF → Quiz Engine
+              </span>
+              <span className="rounded-full border border-white/20 bg-slate-950/50 px-2.5 py-1 font-mono text-[11px] text-white/90 backdrop-blur-sm">
+                cos ≥ 0.45
+              </span>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-gutter-lg font-mono text-mono-sm text-white/90">
             <span className="inline-flex items-center gap-gutter-xs">
@@ -320,9 +279,13 @@ export default function LoginPage() {
 
             {/* Active Persona Preview Strip */}
             <div className="flex items-center gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-sm">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-light-outline-variant bg-light-primary-container font-label text-xs font-semibold text-light-primary">
-                {activePersona.initials}
-              </div>
+              <SafeImage
+                src={getUserAvatarUrl(activePersona)}
+                alt={activePersona.subtitle}
+                className="h-10 w-10 shrink-0 rounded-full border border-light-outline-variant object-cover"
+                fallbackText={activePersona.initials}
+                fallbackClassName="h-10 w-10 shrink-0 rounded-full text-xs"
+              />
               <div className="flex min-w-0 flex-col">
                 <span className="truncate font-label text-label-md text-light-on-surface">
                   {activePersona.subtitle}

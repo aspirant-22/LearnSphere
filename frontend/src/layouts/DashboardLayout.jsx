@@ -2,7 +2,7 @@
  * @AUTHOR: Garima Mittal
  * @FILE: DashboardLayout.jsx
  * @RESPONSIBILITY: Provides the responsive Stitch-styled SaaS sidebar and topbar shell shared by Instructor and Student portals.
- * @DEPENDENCIES: react, react-router-dom, lucide-react, AuthContext, BrandLogo
+ * @DEPENDENCIES: react, react-router-dom, lucide-react, AuthContext, BrandLogo, mediaAssets
  */
 
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { LogOut, Menu, X, ChevronRight, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import BrandLogo from "../components/common/BrandLogo";
+import { SafeImage, getInitials, getUserAvatarUrl } from "../utils/mediaAssets";
 
 export default function DashboardLayout({ navigationItems = [], pageTitle = "", children }) {
   const { currentUser, signOutCurrentUser } = useAuth();
@@ -24,12 +25,8 @@ export default function DashboardLayout({ navigationItems = [], pageTitle = "", 
   const isInstructorRole = currentUser?.role === "instructor";
   const roleBadgeLabel = isInstructorRole ? "INSTRUCTOR RBAC" : "STUDENT PORTAL";
 
-  const userInitials = (currentUser?.name || "U")
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
+  const userInitials = getInitials(currentUser?.name || "U");
+  const userAvatarUrl = getUserAvatarUrl(currentUser);
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-light-surface-container-lowest p-gutter-md">
@@ -91,9 +88,13 @@ export default function DashboardLayout({ navigationItems = [], pageTitle = "", 
 
         <div className="border-t border-light-outline-variant pt-gutter-sm">
           <div className="mb-gutter-sm flex items-center gap-gutter-sm rounded-md bg-light-surface-container-low px-gutter-sm py-gutter-sm">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-light-primary text-xs font-semibold text-light-on-primary">
-              {userInitials}
-            </div>
+            <SafeImage
+              src={userAvatarUrl}
+              alt={currentUser?.name || "User avatar"}
+              className="h-8 w-8 shrink-0 rounded-full border border-light-outline-variant object-cover"
+              fallbackText={userInitials}
+              fallbackClassName="h-8 w-8 shrink-0 rounded-full text-xs"
+            />
             <div className="min-w-0 flex-1">
               <p className="truncate font-label text-label-md text-light-on-surface">
                 {currentUser?.name}
@@ -164,9 +165,13 @@ export default function DashboardLayout({ navigationItems = [], pageTitle = "", 
           </div>
 
           <div className="flex shrink-0 items-center gap-gutter-sm border-l border-light-outline-variant pl-gutter-md">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-light-outline-variant bg-light-primary-container font-label text-xs font-semibold text-light-primary">
-              {userInitials}
-            </div>
+            <SafeImage
+              src={userAvatarUrl}
+              alt={currentUser?.name || "User avatar"}
+              className="h-8 w-8 shrink-0 rounded-full border border-light-outline-variant object-cover"
+              fallbackText={userInitials}
+              fallbackClassName="h-8 w-8 shrink-0 rounded-full text-xs"
+            />
             <div className="hidden flex-col sm:flex">
               <span className="font-label text-label-md text-light-on-surface">
                 {currentUser?.name}
