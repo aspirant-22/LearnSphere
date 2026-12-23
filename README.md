@@ -6,7 +6,7 @@
 ![Author](https://img.shields.io/badge/Author-Garima%20Mittal-4F46E5?style=flat-square)
 ![Stack](https://img.shields.io/badge/Stack-MERN%20%2B%20Gemini%20AI-7C3AED?style=flat-square)
 ![RAG](https://img.shields.io/badge/RAG-Hybrid%20Vector%20Search-0EA5E9?style=flat-square)
-![Security Guardrails](https://img.shields.io/badge/Security%20Guardrails-Passing%20(21%2F21)-16A34A?style=flat-square)
+![Security Guardrails](https://img.shields.io/badge/Security%20Guardrails-Passing%20(23%2F23)-16A34A?style=flat-square)
 
 ---
 
@@ -464,7 +464,7 @@ LearnSphere integrates Google's official `@google/genai` SDK inside `backend/src
 Built with Node's native `node:test` + `node:assert/strict` (`backend/tests/securityAndGuardrails.test.js`) — **zero heavy external test frameworks**:
 
 ```text
-# tests 21 | suites 8 | pass 21 | fail 0
+# tests 23 | suites 8 | pass 23 | fail 0
 ```
 
 | Suite | Coverage Verified |
